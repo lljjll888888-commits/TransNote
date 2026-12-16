@@ -1,0 +1,1091 @@
+/* ============================================================================
+   analysis.css —— 分析页：标签栏、工具栏、覆盖清单、章节、术语表、阅读版式（摘要 / 精讲讲义 / 知识点 / 答疑）、时间点按钮的 .ref 外观
+   ----------------------------------------------------------------------------
+   2026-10-17 样式合并第 6 步：从 styles / glass / liquid 原样搬来（选择器、属性值、注释都没改），
+   按原来的层叠先后分节排列 —— 同权重时后面的赢，所以节的顺序不能乱。
+   加载顺序见 main.tsx：tokens → base → shell → transcript → analysis → files → styles → glass → liquid（chat / settings 之后插在 analysis 和 files 之间）。
+   ============================================================================ */
+
+/* ######################## 来自 styles.css（原样搬来，保持原先后顺序） ######################## */
+
+
+/* ==========================================================================
+   文件分析页（2026-09 新增）
+   —— 内容区整页：拖拽区 + 链接框 + 目标语言 + 开始解析 + 进度
+   ========================================================================== */
+
+/* 分析页：语言控件行（目标语言 + 中文/原文）—— 单独一行，避免把分类标签挤出去 */
+.analysis-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 16px;
+}
+
+.tools-label {
+  font-size: 12px;
+  flex: 0 0 auto;
+}
+
+/* 分析页：当前时段提示（和标签同一行、在「生成分析」按钮左侧）
+   用户 2026-09 定：**不单独占一行**（那会挤压正文），做成行内小字状态提示；
+   字号比标签（12.5px）再小 1pt，只报状态不解释。
+   高峰用主题自带的 --warn 提醒（单价翻倍），低谷保持低调。 */
+.analysis-peak {
+  flex: 0 0 auto;
+  margin-right: 8px;
+  font-size: 11.5px;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+.analysis-peak[data-peak="1"] {
+  color: var(--warn);
+}
+
+/* 生成进度（用户 2026-09-29：一次生成好几分钟，看不见进度就像"失败了"）。
+   和"当前时段"同一层级：小而暗，但**一直在动**（秒数每秒跳一次）。 */
+.analysis-head .analysis-progress {
+  flex: 0 0 auto;
+  margin-right: 8px;
+  font-size: 11.5px;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* 分析页：覆盖清单（常驻）—— 7 项各自的状态 + 单项补生成 */
+.coverage {
+  border-bottom: 1px solid var(--border);
+  padding: 5px 13px 6px;
+}
+
+.coverage-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  color: var(--text-dim);
+  margin-bottom: 4px;
+}
+
+.coverage-head b { color: var(--text); }
+
+.cov-missing {
+  font-size: 11px;
+  padding: 0 6px;
+  border-radius: 8px;
+  border: 1px solid var(--warn);
+  color: var(--warn);
+}
+
+.coverage-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  /* flex-start：**不让 chip 被拉伸到整行高**。
+     默认的 stretch 会把每个 chip 撑到该行最高的那个，框就白白高了一大截。 */
+  align-items: flex-start;
+}
+
+/* ⚠️ 类名不能叫 empty：App 里有个全局的空态样式 .empty 带 `flex: 1`，
+   撞名会把 chip 拉宽撑高（实测 chip 从 18px 被撑到 79px、整块框 122px 高）。
+   所以这里用 void。 */
+
+.st-chip {
+  font-size: 11px;
+  line-height: 1.35;
+  padding: 1px 7px;
+  color: var(--text-dim);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+/* chip 里的「补生成 / 重试」按钮：跟 chip 一样小，不撑高整行 */
+.st-chip .link {
+  background: none;
+  border: none;
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0 2px;
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+/* 中文译文比原文弱一档，一眼能分清哪句是原文 */
+
+/* "正在说"：还没定稿的尾巴，故意做得比正式行弱，并轻微闪动表示"会变" */
+
+/* ==========================================================================
+   AI 分析面板（P6-b 章节 / P6-c 术语表 / P6-d 摘要）
+   ========================================================================== */
+
+.analysis {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.analysis-head {
+  display: flex;
+  align-items: center;
+  /* 窄窗口下不允许换行，靠下面的 min-width 规则保证按钮不会被挤出去 */
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
+/*
+ * 撑开中间空白。
+ *
+ * ⚠️ 必须同时给 min-width:0 —— 否则 flex 项的自动最小尺寸（内容宽度）
+ * 会挡住收缩，把右侧按钮挤出可视区。实测在 1280 宽的窗口里，
+ * 「重新生成」按钮宽度被算成 1289px，直接跑到屏幕外点不到。
+ */
+.analysis-spacer {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.analysis-head .tab {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  padding: 5px 14px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  cursor: pointer;
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.analysis-head .tab:hover { color: var(--text); }
+
+.analysis-head .tab.on {
+  border-color: var(--accent);
+}
+
+/* 生成/重新生成：绝不允许被压缩或挤出 */
+.analysis-head > button:last-child {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.analysis-warn {
+  padding: 9px 16px;
+  font-size: 12px;
+  color: var(--warn);
+  border-bottom: 1px solid var(--border);
+}
+
+.analysis-warn .link {
+  background: none;
+  border: none;
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0 4px;
+  font-size: 12px;
+}
+
+.analysis-err {
+  margin: 10px 16px 0;
+  padding: 9px 12px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--err);
+  background: var(--tint-err);
+  border: 1px solid var(--err);
+  border-radius: 6px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.analysis-meta {
+  padding: 6px 16px 0;
+  font-size: 11px;
+}
+
+.analysis-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px 16px 24px;
+  min-height: 0;
+}
+
+.analysis-empty {
+  padding: 22px 4px;
+  font-size: 12.5px;
+  line-height: 1.8;
+}
+
+/* ---- 章节 ---- */
+
+.chapter-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 9px 10px;
+  cursor: pointer;
+  border-bottom: 1px dashed var(--line);
+}
+
+.chapter-idx {
+  flex: 0 0 22px;
+  color: var(--text-dim);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chapter-time {
+  flex: 0 0 54px;
+  color: var(--accent);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chapter-title {
+  flex: 1;
+  font-size: 13.5px;
+  color: var(--text);
+}
+
+.chapter-note {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
+
+.jump {
+  flex: 0 0 auto;
+  font-size: 11px;
+  color: var(--text-dim);
+  opacity: 0;
+}
+
+.chapter-row:hover .jump { opacity: 1; color: var(--accent); }
+
+/* ---- 术语表 ---- */
+
+table.glossary {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+table.glossary th {
+  text-align: left;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-dim);
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+table.glossary td {
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+table.glossary tbody tr { cursor: pointer; }
+table.glossary tbody tr:hover { background: var(--panel-2); }
+
+.glossary-time {
+  color: var(--accent);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.glossary-term { color: var(--text); }
+
+.glossary-note {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+/* ---- 摘要 ---- */
+
+.sum-block { margin-bottom: 18px; }
+
+/* 「重新生成 / 用 AI 补充」这类行内动作 */
+.analysis-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.sum-block.emphasis {
+  padding: 10px 12px;
+  border: 1px solid var(--warn-line);
+  border-radius: 8px;
+  background: var(--tint-warn);
+}
+
+.sum-refs {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  max-width: 200px;
+  justify-content: flex-end;
+}
+
+/* ######################## 来自 glass.css（原样搬来，保持原先后顺序） ######################## */
+
+
+/* 标签页是页面级导航，做成"玻璃底 + 选中高亮"，不做成按钮。
+   ⚠️ 必须在这里显式写 color：styles.css 的 `.analysis-head .tab.on{color:#fff}`
+   与这里同权重、且在它之前加载 —— 只改背景不改颜色就会变成"白字白底"，
+   选中的标签直接看不见（实测踩过这个坑）。 */
+.analysis-head .tab.on {
+  background: var(--glass-fill-strong);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  box-shadow: var(--shadow-soft);
+}
+
+/* ============================ 5. 卡片 / 面板 ============================ */
+.analysis,
+.coverage,
+.analysis-warn,
+.analysis-meta,
+.analysis-empty {
+  transition:
+    background-color var(--dur-slow) var(--ease),
+    border-color var(--dur-slow) var(--ease),
+    box-shadow var(--dur) var(--ease);
+}
+
+/* 2026-12-04 换装：内容区不再是白面板，分析页自己是一张白卡片（标题和控件行在卡片上方的灰底上） */
+.analysis {
+  background: var(--lg-main);
+  border-radius: var(--lg-radius);
+  box-shadow: var(--lg-panel-shadow);
+}
+
+/* 分析页里的覆盖清单 / 区块：白卡片里的浅灰平块（2026-12-04 换装：原来是白底 + 描边 + 投影的"卡中卡"） */
+.coverage,
+.sum-block,
+.flow-block,
+.cmp-block,
+.analysis-warn {
+  background: var(--surface-sunken);
+  border: none;
+  border-radius: var(--r-md);
+  box-shadow: none;
+}
+
+.coverage { border-radius: var(--r-sm); }
+
+/* 章节行：hover 抬起 + 玻璃 */
+.chapter-row {
+  border-radius: var(--r-sm);
+  transition:
+    background-color var(--dur) var(--ease),
+    transform var(--dur) var(--ease);
+}
+
+.chapter-row:hover {
+  background: var(--glass-fill);
+  transform: translateX(2px);
+}
+
+/* 表格：玻璃面 + 发丝分隔线 */
+.glossary,
+.cmp-table {
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  background: var(--surface-raised);
+  border: 1px solid var(--line2);
+}
+
+.glossary th,
+.cmp-table th {
+  background: var(--glass-fill);
+  color: var(--ink2);
+  font-weight: 600;
+}
+
+.glossary tr:hover td { background: var(--tint-accent-soft); }
+
+.glossary td,
+.cmp-table td { border-color: var(--line2); }
+
+/* ============================ 6. 小标记（chip / badge / ref）============================ */
+.st-chip,
+.ref,
+.jump {
+  border-radius: var(--r-pill);
+  transition:
+    background-color var(--dur) var(--ease),
+    border-color var(--dur) var(--ease),
+    transform var(--dur) var(--ease);
+}
+
+.st-chip {
+  background: var(--glass-fill);
+  border: 1px solid var(--line2);
+}
+
+.st-chip.done { border-color: var(--ok-line); color: var(--ok); }
+.st-chip.void { border-color: var(--warn-line); color: var(--warn); }
+.st-chip.error { border-color: var(--err-line); color: var(--err); }
+.st-chip.running,
+.st-chip.queued { border-color: var(--blue); color: var(--blue); }
+
+.ref {
+  background: var(--glass-fill);
+  border: 1px solid var(--line2);
+  color: var(--ink2);
+}
+
+.ref:hover {
+  background: var(--tint-accent);
+  color: var(--blue);
+  transform: translateY(-1px);
+}
+
+.analysis-meta,
+.tools-label { color: var(--ink2); }
+
+/* ============================ 13. 空状态 / 加载 / 骨架 ============================ */
+.analysis-empty {
+  background: var(--surface-sunken);
+  border: none;
+  border-radius: var(--r-lg);
+  box-shadow: none;
+  color: var(--ink2);
+}
+
+/* 「基于未精校文本」标记：提醒可重新生成（精校完成后不自动重跑，用户第九部分） */
+.st-unrefined {
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: var(--r-xs);
+  border: 1px solid var(--warn-line);
+  color: var(--warn);
+  font-size: 10.5px;
+}
+
+/* ---- 没配 AI Key 时的引导卡片（2026-10-19 ；常驻入口在设置页，见 settings.css .settings-ds-card）---- */
+.ai-key-card {
+  margin: 10px 0 12px;
+  padding: 14px 16px;
+  border-radius: var(--r-md);
+  background: var(--tint-warn);
+  border: 1px solid var(--warn-line);
+}
+.ai-key-title { font-weight: 600; font-size: 14px; color: var(--ink); }
+.ai-key-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0 8px; }
+.ai-key-help { font-size: 12px; line-height: 1.7; color: var(--ink2); }
+
+/* ######################## 来自 liquid.css（原样搬来，保持原先后顺序） ######################## */
+
+
+/* ============================ 10. 用户 2026-10-15 的两处显示调整 ============================ */
+
+/* ② 分析页除章节外不显示时间戳：AI 照样给（防编造、导出要用），界面不显示。
+      章节用的是 .chapter-time，不受影响。表格里的时间列在 AnalysisPanel.tsx 里按 SHOW_REFS 不渲染。 */
+.analysis .sum-refs { display: none; }
+
+/* ---- 11.1 选中态不"突起"：凹槽里的选中块只用贴身阴影（两个阴影变量 --lg-seg-shadow / --lg-btn-shadow 已搬到 tokens.css）---- */
+.analysis-head .tab-track .tab {
+  border: none;
+  border-radius: var(--r-pill);
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink2);
+  padding: 5px 14px;
+  font-weight: 500;
+  transform: none;
+}
+.analysis-head .tab-track .tab.on {
+  background: var(--lg-lens);
+  box-shadow: var(--lg-seg-shadow);
+  color: var(--ink);
+  font-weight: 600;
+  border: none;
+}
+
+/* 分析页的两条工具栏：融进面板（原来是两条白底横带） */
+.analysis-head,
+.analysis-tools {
+  background: transparent;
+  border-bottom: 1px solid var(--lg-hairline);
+}
+.analysis-head { padding: 10px 16px; gap: 10px; }
+
+/* ============================ 12. 分析页阅读版式：摘要 / 精讲 / 知识点 / 答疑（用户 2026-10-15）============================
+   用户原话："字太靠近边框了，精讲页面一个框的标题都跑到外面了"，并给了一份学习文档当参考（大标题分节 + 提示框 +
+   编号列表 + 图标卡片 + 圆角表格），要"像它，但不能一模一样"。
+   病根：.sum-block / .flow-block 在 glass.css 里是"有边框、没内边距"的玻璃卡 → 标题和正文都贴着边框，
+         流程标题正好压在卡片上边框上。
+   取舍：
+   - 居中阅读栏（不超过 1040px）：原来一行横跨 1500px 以上，眼睛来回找行首；
+   - 卡片一律给足内边距（16 到 26px），圆角 14 到 20px，用实底 + 发丝边，不叠模糊（一页几十张卡，省电档也一样好看）；
+   - 提示框正文用正常墨色、只有标题和左边条上色（参考图整段红字读起来累）；
+   - 和参考不一样的地方：概览是一张带柔光的引言卡；流程用"编号圆点 + 连接线"的步骤线（参考是图标卡片）；
+     要点是一张卡里的编号行（参考是散的卡片）；知识点是带进度条的打勾清单。 */
+.rd {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 8px 6px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  color: var(--ink);
+  font-size: 14.5px;
+  line-height: 1.8;
+}
+.rd-lead-in { font-weight: 650; }
+
+/* 卡片的公共底：实底 + 发丝边（2026-12-04 换装：外面已是白卡片，里面不再加投影） */
+.rd-overview,
+.rd-points,
+.rd-step-card,
+.rd-table-wrap,
+.rd-qa,
+.kp-summary,
+.kp-list {
+  background: var(--surface-raised);
+  border: 1px solid var(--lg-hairline);
+  box-shadow: none;
+}
+
+/* ---- 概览：引言卡（2026-12-04 换装：去掉左上蓝 / 右下紫两团柔光，改成平的浅蓝底）---- */
+.rd-overview {
+  padding: 20px 26px 22px;
+  border-radius: 20px;
+  background: var(--tint-accent-soft);
+}
+.rd-overview p { margin: 8px 0 0; font-size: 15px; line-height: 1.9; }
+.rd-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+  color: var(--blue);
+}
+.rd-eyebrow::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  /* 2026-12-04 换装：去掉圆点外圈的光晕 */
+}
+
+/* ---- 分节标题 ---- */
+.rd-sec { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.rd-h {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 2px 0 0;
+  font-size: 16.5px;
+  font-weight: 650;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.rd-tag,
+.rd-count {
+  flex: 0 0 auto;
+  font-size: 11.5px;
+  font-weight: 650;
+  line-height: 1;
+  padding: 5px 9px;
+  border-radius: var(--r-pill);
+  white-space: nowrap;
+}
+.rd-tag { color: var(--blue); background: color-mix(in srgb, var(--blue) 11%, transparent); }
+.rd-tag.cmp { color: var(--rd-key); background: color-mix(in srgb, var(--rd-key) 12%, transparent); }
+.rd-count { color: var(--ink3); background: var(--lg-track); font-variant-numeric: tabular-nums; }
+
+/* ---- 要点：一张卡里的编号行 ---- */
+.rd-points { list-style: none; margin: 0; padding: 4px 0; border-radius: 18px; }
+.rd-points > li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 14px; padding: 13px 24px 13px 20px; }
+.rd-points > li + li { border-top: 1px solid var(--lg-hairline); }
+.rd-num {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1;
+  color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 11%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+.rd-text { min-width: 0; overflow-wrap: anywhere; }
+
+/* ---- 提示框：老师强调（暖）/ 重点（冷）---- */
+.rd-callout {
+  --tone: var(--rd-warm);
+  position: relative;
+  overflow: hidden;
+  padding: 16px 24px 17px 26px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--tone) 7%, var(--surface-raised));
+  border: 1px solid color-mix(in srgb, var(--tone) 24%, transparent);
+}
+.rd-callout.key { --tone: var(--rd-key); }
+.rd-callout::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--tone);
+  opacity: 0.85;
+}
+.rd-callout-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 8px;
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 1.4;
+  color: var(--tone);
+}
+.rd-callout-icon {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: var(--tone);
+}
+html[data-theme="dark"] .rd-callout-icon { color: #15161b; }
+.rd-bullets { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.rd-bullets > li { position: relative; padding-left: 18px; overflow-wrap: anywhere; }
+.rd-bullets > li::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: calc(0.9em - 3px);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--tone);
+  opacity: 0.7;
+}
+.rd-para { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* ---- 精讲流程：编号圆点 + 连接线 + 步骤卡 ---- */
+.rd-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.rd-steps > li { position: relative; display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 14px; align-items: start; }
+.rd-steps > li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 14px;
+  top: 44px;
+  bottom: -16px;
+  width: 2px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--blue) 22%, transparent);
+}
+.rd-step-dot {
+  width: 30px;
+  height: 30px;
+  margin-top: 10px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1;
+  color: #fff;
+  background: var(--blue);   /* 2026-12-04 换装：原来是渐变 + 蓝色投影 */
+  font-variant-numeric: tabular-nums;
+}
+.rd-step-card { padding: 11px 20px; border-radius: 14px; overflow-wrap: anywhere; }
+
+/* ---- 对照表：圆角卡 + 左列是"对比项" ---- */
+.rd-table-wrap { border-radius: 16px; overflow-x: auto; }
+.rd-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 14px; line-height: 1.7; }
+.rd-table th,
+.rd-table td { padding: 12px 18px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.rd-table thead th {
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--ink2);
+  background: color-mix(in srgb, var(--rd-key) 7%, transparent);
+}
+.rd-table tbody tr > * { border-top: 1px solid var(--lg-hairline); }
+.rd-table td + td,
+.rd-table th + td,
+.rd-table thead th + th { border-left: 1px solid var(--lg-hairline); }
+.rd-table .rd-aspect { width: 22%; }
+.rd-table tbody .rd-aspect { font-weight: 600; color: var(--ink); background: color-mix(in srgb, var(--ink) 3%, transparent); }
+.rd-table tbody tr:hover > * { background-color: color-mix(in srgb, var(--blue) 4%, transparent); }
+
+/* ---- 答疑：一张卡 = 标记的原句（引用条）+ 讲解 ---- */
+.rd-qa { padding: 18px 24px 20px; border-radius: 18px; display: flex; flex-direction: column; gap: 10px; }
+.rd-quote {
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: 12px;
+  border-left: 3px solid color-mix(in srgb, var(--blue) 60%, transparent);
+  background: color-mix(in srgb, var(--blue) 6%, transparent);
+  overflow-wrap: anywhere;
+}
+.rd .analysis-row-actions { margin: 0; padding: 0; border-top: none; }
+
+/* ---- 知识点：进度 + 打勾清单 ---- */
+.kp-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding: 14px 22px;
+  border-radius: 18px;
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+.kp-score { color: var(--ink2); white-space: nowrap; }
+.kp-score b { margin: 0 2px; font-size: 19px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.kp-bar {
+  flex: 1 1 160px;
+  min-width: 120px;
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: var(--lg-track);
+  box-shadow: var(--lg-track-shadow);
+  overflow: hidden;
+}
+.kp-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ok);
+  transition: width 0.35s var(--ease);
+}
+.kp-hint { margin: -12px 6px 0; font-size: 12px; line-height: 1.5; color: var(--ink3); }
+.kp-list { list-style: none; margin: 0; padding: 4px; border-radius: 18px; }
+.kp-list > li + li { border-top: 1px solid var(--lg-hairline); }
+.kp-item {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: start;
+  padding: 12px 18px;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: background-color var(--dur) var(--ease);
+}
+.kp-item:hover { background: color-mix(in srgb, var(--blue) 4%, transparent); }
+input.kp-check {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin: 3px 0 0;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.6px solid color-mix(in srgb, var(--ink3) 75%, transparent);
+  background: transparent;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+input.kp-check:checked { background: var(--ok); border-color: var(--ok); }
+input.kp-check:checked::after {
+  content: "";
+  width: 5px;
+  height: 9px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+input.kp-check:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.kp-body { display: flex; flex-direction: column; gap: 1px; min-width: 0; overflow-wrap: anywhere; }
+.kp-name { font-size: 15px; font-weight: 600; line-height: 1.6; color: var(--ink); }
+.kp-note { font-size: 13.5px; line-height: 1.65; color: var(--ink2); }
+.kp-list > li.on .kp-name,
+.kp-list > li.on .kp-note { color: var(--ink3); }
+.kp-level {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  padding: 5px 10px;
+  border-radius: var(--r-pill);
+  font-size: 11.5px;
+  font-weight: 650;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--ink2);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+.kp-summary .kp-level { margin-top: 0; }
+.kp-level.key { color: var(--blue); background: color-mix(in srgb, var(--blue) 12%, transparent); }
+.kp-level.trap { color: var(--rd-warm); background: color-mix(in srgb, var(--rd-warm) 13%, transparent); }
+
+/* ============================ 13. 精讲讲义（用户 2026-10-15 第二轮："全是步骤没有讲解"）============================
+   精讲改成 AI 按学科设计的讲义：标题 → 导读 → 本讲结构 → 分节（讲解段落 / 提示框 / 带解释的步骤 / 表格 /
+   时间线 / 概念卡 / 公式）→ 核心概念 → 思考题 → 回顾要点。沿用 §12 的卡片、提示框、步骤线、表格。 */
+.rd-callout.tip { --tone: var(--rd-tip); }
+.rd-callout.example { --tone: var(--rd-ex); }
+.rd-callout .rd-para + .rd-bullets { margin-top: 8px; }
+
+/* ---- 标题区 ---- */
+.ls-head { padding: 6px 4px 16px; border-bottom: 1px solid var(--lg-hairline); }
+.ls-title { margin: 0; font-size: 24px; font-weight: 700; line-height: 1.35; letter-spacing: -0.01em; color: var(--ink); }
+.ls-subtitle { margin: 6px 0 0; font-size: 14.5px; line-height: 1.7; color: var(--ink2); }
+
+/* ---- 本讲结构：一排可点的节名（点了滚到那一节）---- */
+.ls-toc { display: flex; flex-wrap: wrap; gap: 8px; }
+button.ls-toc-item,
+button.ls-toc-item:hover:not(:disabled) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 6px 14px 6px 6px;
+  border: none;
+  border-radius: var(--r-pill);
+  background: var(--lg-track);
+  box-shadow: none;
+  color: var(--ink2);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: left;
+  transform: none;
+  cursor: pointer;
+}
+button.ls-toc-item:hover:not(:disabled) { background: var(--lg-lens); box-shadow: var(--lg-seg-shadow); color: var(--ink); }
+.ls-toc-no {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 12%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- 节 ---- */
+.ls-sec { display: flex; flex-direction: column; gap: 14px; min-width: 0; scroll-margin-top: 12px; margin-top: 6px; }
+.ls-h {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.ls-h .rd-count { align-self: center; font-weight: 500; }
+.ls-no { flex: 0 0 auto; font-size: 15px; font-weight: 700; color: var(--blue); font-variant-numeric: tabular-nums; opacity: 0.85; }
+.ls-para { font-size: 14.5px; line-height: 1.9; }
+
+/* 步骤卡：小标题 + 解释 */
+.ls-step-title { font-weight: 650; color: var(--ink); }
+.ls-step-text { font-size: 14px; line-height: 1.75; color: var(--ink2); }
+.ls-step-title + .ls-step-text { margin-top: 2px; }
+
+/* 表格标题 / 注 */
+.ls-figure { margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.ls-caption { font-size: 13px; font-weight: 650; color: var(--ink2); }
+.ls-note { font-size: 12.5px; line-height: 1.6; color: var(--ink3); }
+
+/* ---- 时间线：时间 | 圆点 + 竖线 | 事件与意义 ---- */
+.ls-timeline { list-style: none; margin: 0; padding: 4px 0; }
+.ls-timeline > li { display: grid; grid-template-columns: 96px 20px minmax(0, 1fr); column-gap: 12px; }
+.ls-tl-time {
+  padding-top: 1px;
+  text-align: right;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.7;
+  color: var(--rd-key);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.ls-tl-rail { position: relative; }
+.ls-tl-rail::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 7px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--surface-raised);
+  border: 3px solid var(--rd-key);
+  box-sizing: border-box;
+}
+.ls-timeline > li:not(:last-child) .ls-tl-rail::after {
+  content: "";
+  position: absolute;
+  left: 9px;
+  top: 22px;
+  bottom: -3px;
+  width: 2px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--rd-key) 25%, transparent);
+}
+.ls-tl-body { padding-bottom: 16px; min-width: 0; overflow-wrap: anywhere; }
+.ls-tl-title { font-weight: 650; line-height: 1.7; }
+.ls-tl-text { font-size: 14px; line-height: 1.75; color: var(--ink2); }
+
+/* ---- 概念卡（节内的 concepts 块与"核心概念"共用）---- */
+.ls-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.ls-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: var(--surface-raised);
+  border: 1px solid var(--lg-hairline);
+  box-shadow: var(--lg-btn-shadow);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ls-term {
+  padding: 4px 11px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--rd-key) 80%, var(--ink));
+  background: color-mix(in srgb, var(--rd-key) 11%, transparent);
+}
+.ls-def { margin: 0; font-size: 14px; line-height: 1.75; color: var(--ink); }
+.ls-eg { margin: 0; font-size: 13px; line-height: 1.65; color: var(--ink3); }
+
+/* ---- 公式 / 函数 / 代码 ---- */
+.ls-formula {
+  margin: 0;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--ink) 4%, var(--surface-raised));
+  border: 1px solid var(--lg-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.ls-formula code {
+  display: block;
+  font-family: var(--mono);
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ls-formula p { margin: 0; font-size: 13.5px; line-height: 1.7; color: var(--ink2); }
+
+/* ---- 思考题：点开看思路与参考答案 ---- */
+.ls-qs {
+  border-radius: 18px;
+  background: var(--surface-raised);
+  border: 1px solid var(--lg-hairline);
+  box-shadow: var(--lg-btn-shadow);
+  overflow: hidden;
+}
+.ls-q + .ls-q { border-top: 1px solid var(--lg-hairline); }
+.ls-q > summary {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 15px 22px;
+  list-style: none;
+  cursor: pointer;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.7;
+  color: var(--ink);
+  transition: background-color var(--dur) var(--ease);
+}
+.ls-q > summary::-webkit-details-marker { display: none; }
+.ls-q > summary:hover { background: color-mix(in srgb, var(--blue) 4%, transparent); }
+.ls-q-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ls-chev { flex: 0 0 auto; margin-top: 6px; color: var(--ink3); transition: transform var(--dur) var(--ease); }
+.ls-q[open] .ls-chev { transform: rotate(180deg); }
+.ls-q-body { padding: 0 22px 16px; display: flex; flex-direction: column; gap: 8px; }
+.ls-q-body p { margin: 0; font-size: 14px; line-height: 1.8; color: var(--ink2); overflow-wrap: anywhere; }
+.ls-q-tag {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 2px 8px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.5;
+  color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 11%, transparent);
+}
+.ls-q-tag.ans { color: var(--rd-ex); background: color-mix(in srgb, var(--rd-ex) 12%, transparent); }
+
+/* ---- 回顾要点：编号 + 粗体小标题 + 说明 ---- */
+.ls-recap-title { font-weight: 650; }
+.ls-recap-text { font-size: 14px; line-height: 1.75; color: var(--ink2); }
+
+/* ---- 旧版精讲的升级提示 ---- */
+.ls-upgrade {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 12px 18px;
+  border-radius: 14px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--ink2);
+  background: color-mix(in srgb, var(--blue) 6%, var(--surface-raised));
+  border: 1px solid color-mix(in srgb, var(--blue) 20%, transparent);
+}
+.ls-upgrade > span { flex: 1 1 320px; }
+
+/* ============================ 14. 分析覆盖清单可折叠（用户 2026-10-15）============================
+   "生成完一次之后对于用户来说其实就没必要看他们的状态了"：全部齐全时收成一行，点一下展开 / 收起。 */
+button.cov-toggle,
+button.cov-toggle:hover:not(:disabled) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px 2px 4px;
+  margin-left: -4px;
+  border: none;
+  border-radius: var(--r-pill);
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  transform: none;
+  cursor: pointer;
+}
+button.cov-toggle:hover:not(:disabled) { background: color-mix(in srgb, var(--lg-hover) 70%, transparent); color: var(--ink); }
+.cov-chev { flex: 0 0 auto; color: var(--ink3); transition: transform var(--dur) var(--ease); }
+.coverage:not(.folded) .cov-chev { transform: rotate(90deg); }
+.coverage.folded .coverage-head { margin-bottom: 0; }

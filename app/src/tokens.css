@@ -1,0 +1,244 @@
+/* ============================================================================
+   TransNote 视觉 token 层 —— 「原生分组列表」风格（2026-12-04 换装）
+   ----------------------------------------------------------------------------
+   全应用只此一份：任何页面/组件都不许自己写死颜色、圆角、阴影，一律用下面的变量。
+
+   风格一句话：像系统自带的 App —— 浅灰底 + 白色圆角卡片 + 线条图标 + 一种蓝色。
+   **不要**：渐变底、光晕、玻璃模糊、镜面边、彩色阴影（用户 2026-12-04：这些就是"AI 味"）。
+   色值来自设计画布 D 版（https://claude.ai/artifact/AFVL2b5q8KeixRSouKR8WN）。
+
+   深色不是"取反"：底换成纯黑、卡片 #1c1c1e、去掉投影，靠底色深浅分层（同系统深色模式）。
+
+   换装第 1 步只换数值、变量名不改；第 8 步删掉了已无引用的玻璃 / 光晕 / 壁纸变量。
+   沿用下来的 --lg-* 名字（--lg-main 内容卡片、--lg-side 侧栏、--lg-hover 悬停、--lg-hairline 细线、
+   --lg-track 凹槽、--lg-lens 选中块…）现在都是实色，名字是历史原因，含义看下面的注释。
+   ============================================================================ */
+
+:root {
+  color-scheme: light;
+
+  /* ---- 基础色板 ---- */
+  --bg: #f2f2f4;
+  --ink: #1c1c1e;
+  --ink2: #6e6e73;
+  --ink3: #8e8e93;
+  --line: rgba(60, 60, 67, 0.12);
+  --line2: rgba(60, 60, 67, 0.07);
+  --blue: #0a7cff;
+  --blue-hover: #0a72eb;
+  --blue-press: #0866d1;
+
+  /* ---- 语义色 ---- */
+  --ok: #1d8a3c;
+  --warn: #9a6700;
+  --err: #e5342a;
+
+  /* ---- 表面（原"玻璃"，现在全是实色）---- */
+  --glass-fill: #ffffff;
+  --glass-fill-strong: #ffffff;
+  --surface-solid: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-sunken: rgba(0, 0, 0, 0.035);
+
+  /* ---- 遮罩 / 浅色调 ---- */
+  --scrim: rgba(0, 0, 0, 0.28);
+  --tint-accent: rgba(10, 124, 255, 0.1);
+  --tint-accent-soft: rgba(10, 124, 255, 0.05);
+  --tint-ok: rgba(52, 199, 89, 0.12);
+  --tint-warn: rgba(154, 103, 0, 0.12);
+  --tint-err: rgba(229, 52, 42, 0.1);
+
+  /* ---- 线 / 覆层 ---- */
+  --ok-line: rgba(29, 138, 60, 0.45);
+  --warn-line: rgba(154, 103, 0, 0.45);
+  --err-line: rgba(229, 52, 42, 0.35);
+  --err-hover: #d12b22;
+  --overlay-strong: rgba(0, 0, 0, 0.72);
+  --overlay-accent: #8ab4ff;
+  --track: rgba(0, 0, 0, 0.08);
+
+  /* ---- 分段控件 ---- */
+  --seg-bg: #e8e8ec;
+  --seg-ind: #ffffff;
+  /* 列表里的选中行（侧栏的文件夹 / 课程 / 设置入口、设置分类）：灰底 + 蓝字 */
+  --sel: #e8e8ec;
+  /* 字幕译文（比强调蓝深一点，保证小字对比度 ≥ 4.5:1；用户定：保持蓝色）*/
+  --zh: #0062cc;
+  /* 存储管理页五类占用的圆点 / 彩条（第 1 类用 --blue、第 5 类用 --ink3）*/
+  --st-orange: #f08c00;
+  --st-green: #2fb350;
+  --st-purple: #a24de0;
+
+
+  /* ---- 阴影：只用中性灰、很淡；没有彩色光晕 ---- */
+  --shadow-glass: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 30px rgba(0, 0, 0, 0.06);
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.06), 0 3px 10px rgba(0, 0, 0, 0.06);
+  --shadow-pop: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 12px 40px rgba(0, 0, 0, 0.16);
+  --shadow-btn: 0 1px 2px rgba(0, 0, 0, 0.06), 0 3px 10px rgba(0, 0, 0, 0.06);
+  --shadow-accent: none;
+
+  /* ---- 圆角 ---- */
+  --r-pill: 999px;
+  --r-xl: 28px;
+  --r-lg: 22px;
+  --r-md: 16px;
+  --r-sm: 12px;
+  --r-xs: 8px;
+
+  /* ---- 动效 ---- */
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur-fast: 0.18s;
+  --dur: 0.3s;
+  --dur-slow: 0.42s;
+
+  /* ---- 字号层级（工具尺度）---- */
+  --fs-xs: 11.5px;
+  --fs-sm: 12.5px;
+  --fs-md: 13.5px;
+  --fs-lg: 15px;
+  --fs-xl: 18px;
+  --fs-2xl: 22px;
+
+  /* ---- 字体栈：先用系统字体（方案第 5 节第 3 条）---- */
+  --ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI",
+    "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+
+  /* ---- 焦点环 ---- */
+  --ring: 0 0 0 3px rgba(10, 124, 255, 0.3);
+
+  /* ---- 滚动条 ---- */
+  --scroll-thumb: rgba(0, 0, 0, 0.18);
+  --scroll-thumb-hover: rgba(0, 0, 0, 0.3);
+  --scroll-track: transparent;
+
+  /* ====== 兼容层：应用原有变量名映射到上面的 token ====== */
+  --panel: var(--surface-solid);
+  --panel-2: var(--surface-raised);
+  --border: var(--line);
+  --text: var(--ink);
+  --text-dim: var(--ink2);
+  --accent: var(--blue);
+  --accent-dim: #8fc0ff;
+}
+
+/* ============================ 深色 ============================ */
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #000000;
+  --ink: #ffffff;
+  --ink2: #a1a1a8;
+  --ink3: #8e8e93;
+  --line: rgba(84, 84, 88, 0.55);
+  --line2: rgba(84, 84, 88, 0.32);
+  --blue: #0a84ff;
+  --blue-hover: #339cff;
+  --blue-press: #0a74e0;
+
+  --ok: #30d158;
+  --warn: #ffd60a;
+  --err: #ff453a;
+
+  --glass-fill: #1c1c1e;
+  --glass-fill-strong: #2c2c2e;
+  --surface-solid: #1c1c1e;
+  --surface-raised: #2c2c2e;
+  --surface-sunken: rgba(0, 0, 0, 0.3);
+
+  --scrim: rgba(0, 0, 0, 0.6);
+  --tint-accent: rgba(10, 132, 255, 0.18);
+  --tint-accent-soft: rgba(10, 132, 255, 0.1);
+  --tint-ok: rgba(48, 209, 88, 0.14);
+  --tint-warn: rgba(255, 214, 10, 0.14);
+  --tint-err: rgba(255, 69, 58, 0.14);
+
+  --ok-line: rgba(48, 209, 88, 0.5);
+  --warn-line: rgba(255, 214, 10, 0.5);
+  --err-line: rgba(255, 69, 58, 0.45);
+  --err-hover: #ff5a52;
+  --overlay-strong: rgba(0, 0, 0, 0.72);
+  --overlay-accent: #8ab4ff;
+  --track: rgba(255, 255, 255, 0.1);
+
+  --seg-bg: #2c2c2e;
+  --seg-ind: #636366;
+  --sel: #2c2c2e;
+  --zh: #6cb2ff;
+  --st-orange: #ff9f0a;
+  --st-green: #30d158;
+  --st-purple: #bf5af2;
+
+  /* 深色下不用投影，靠底色分层 */
+  --shadow-glass: none;
+  --shadow-soft: none;
+  --shadow-pop: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 12px 40px rgba(0, 0, 0, 0.6);
+  --shadow-btn: none;
+  --shadow-accent: none;
+
+  --ring: 0 0 0 3px rgba(10, 132, 255, 0.45);
+
+  --scroll-thumb: rgba(255, 255, 255, 0.2);
+  --scroll-thumb-hover: rgba(255, 255, 255, 0.34);
+  --accent-dim: #1f4a86;
+}
+
+/* ============================ 原「液态玻璃」变量：名字沿用，值都是实色 ============================ */
+:root {
+  --lg-gap: 12px;
+  --lg-radius: 22px;
+  --lg-wall: #f2f2f4;
+  /* 面板：侧栏近白、主区白 */
+  --lg-side: #fbfbfc;
+  --lg-main: #ffffff;
+  --lg-panel-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 30px rgba(0, 0, 0, 0.06);
+  /* 选中块 / 浮起按钮：白色实底 + 很淡的灰影 */
+  --lg-lens: #ffffff;
+  /* 凹槽（分段控件 / 输入框底）：平的浅灰，不再有内阴影 */
+  --lg-track: #e8e8ec;
+  --lg-track-shadow: none;
+  --lg-hover: rgba(0, 0, 0, 0.045);
+  --lg-hairline: rgba(60, 60, 67, 0.12);
+}
+
+html[data-theme="dark"] {
+  --lg-wall: #000000;
+  --lg-side: #1c1c1e;
+  --lg-main: #1c1c1e;
+  --lg-panel-shadow: none;
+  --lg-lens: #3a3a3c;
+  --lg-track: #2c2c2e;
+  --lg-track-shadow: none;
+  --lg-hover: rgba(255, 255, 255, 0.06);
+  --lg-hairline: rgba(84, 84, 88, 0.45);
+}
+
+/* ---- 精讲讲义的强调色（分析页阅读版式用，色相不变）---- */
+:root {
+  --rd-warm: #e0611a; /* 老师强调 / 可能考到 · 易错 */
+  --rd-key: #5b5bd6; /* 重点 / 复习建议 · 对照 */
+}
+html[data-theme="dark"] {
+  --rd-warm: #ff9a52;
+  --rd-key: #a0a0ff;
+}
+
+:root {
+  --rd-tip: #0b8f84;  /* 方法 / 提示 */
+  --rd-ex: #2b8a3e;   /* 类比 / 例子 */
+}
+html[data-theme="dark"] {
+  --rd-tip: #4fd1c5;
+  --rd-ex: #69db7c;
+}
+
+/* ---- 选中块 / 普通按钮的贴身阴影 ---- */
+:root {
+  --lg-seg-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  --lg-btn-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 3px 10px rgba(0, 0, 0, 0.06);
+}
+html[data-theme="dark"] {
+  --lg-seg-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --lg-btn-shadow: none;
+}
+

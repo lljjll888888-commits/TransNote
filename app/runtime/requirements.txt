@@ -1,0 +1,42 @@
+# TransNote —— Python 运行时依赖
+#
+# 安装位置：runtime\venv（项目内的独立虚拟环境，不污染系统 Python）
+#
+# 关键点：faster-whisper 用 PyAV 解码音频，而 PyAV 自带 FFmpeg 库，
+# 所以【不需要】系统安装 ffmpeg，也不需要 ffmpeg sidecar。
+#
+# 安装命令：
+#   powershell -ExecutionPolicy Bypass -File scripts\setup-python.ps1
+
+# ---- 语音识别（顺带拉进 av / ctranslate2 / tokenizers / numpy / onnxruntime）----
+faster-whisper>=1.1.0
+
+# ---- 录音设备探测（probe_audio.py / asr_worker.py）----
+sounddevice>=0.5
+
+# ---- 上传文件解析（extract_text.py：PDF / Word / Excel）----
+# ⚠️ 这三个原来漏登记：装完 faster-whisper 后 extract_text.py 会在解析 PDF/DOCX 时
+# ImportError，而那时人已经离开安装现场了。补上，新机器才不会踩。
+pypdf>=5
+python-docx>=1.1
+openpyxl>=3.1
+
+# ---- 导出复习文档（export_doc.py：docx / pdf 渲染）----
+# PDF 用 reportlab + 系统中文字体做**子集化嵌入**（实测 72KB），
+# 中文可选中、可搜索、可直接打印；pillow 是它的依赖。
+reportlab>=4
+pillow>=10
+
+# ---- 中文译文繁→简（zh_norm.py）----
+# Apache-2.0，纯 Python。
+opencc-python-reimplemented==0.1.7
+
+# ---- 翻译（NLLB：live_translate.py / asr_worker.py）----
+# 只用 transformers 的分词器，推理走 ctranslate2，**不需要 torch**。
+# （自己转换模型才需要 torch，见 convert_translate_model.py）
+transformers>=5
+sentencepiece>=0.2
+
+# ---- 扫描版 PDF / 图片的本地文字识别（doc_ocr.py）----
+pypdfium2>=5
+rapidocr-onnxruntime>=1.4

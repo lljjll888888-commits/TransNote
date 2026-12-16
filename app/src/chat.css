@@ -1,0 +1,318 @@
+/* ============================================================================
+   chat.css —— AI 对话（分析页「AI 对话」标签：消息列表、输入框、资料折叠条、工具按钮）
+   ----------------------------------------------------------------------------
+   2026-10-17 样式合并第 7 步：从 styles / glass / liquid 原样搬来（选择器、属性值、注释都没改），
+   按原来的层叠先后分节排列 —— 同权重时后面的赢，所以节的顺序不能乱。
+   加载顺序见 main.tsx：tokens → base → shell → transcript → analysis → chat → files → styles → glass → liquid（settings 之后插在 chat 和 files 之间）。
+   ============================================================================ */
+
+/* ######################## 来自 glass.css（原样搬来，保持原先后顺序） ######################## */
+
+
+/* ============================ 16. 录音 AI 对话（分析页第 5 个标签）============================ */
+.chat {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+
+.chat-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.chat-title {
+  font-weight: 600;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.chat-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* 上传文件列表 */
+
+.chat-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--fs-xs);
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line2);
+  background: var(--glass-fill);
+  max-width: 100%;
+}
+
+.chat-file.bad { border-color: var(--err-line); color: var(--err); background: var(--tint-err); }
+
+/* 消息流 */
+.chat-list {
+  flex: 1;
+  min-height: 120px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.chat-msg {
+  max-width: min(760px, 92%);
+  background: var(--glass-fill);
+  animation: chat-in var(--dur) var(--ease);
+}
+
+@keyframes chat-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+.chat-msg.me {
+  align-self: flex-end;
+  border-color: var(--blue);
+}
+
+.chat-msg.ai { align-self: flex-start; }
+
+.chat-msg.err {
+  border-color: var(--err-line);
+  background: var(--tint-err);
+  color: var(--err);
+}
+
+.chat-who {
+  font-size: var(--fs-xs);
+  color: var(--ink3);
+  margin-bottom: 4px;
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.chat-at { font-size: 11px; opacity: 0.8; }
+
+.chat-text {
+  font-size: var(--fs-md);
+  line-height: 1.7;
+  white-space: pre-wrap;   /* 模型的换行/分点要保留 */
+  word-break: break-word;
+}
+
+.chat-foot {
+  font-size: var(--fs-xs);
+  color: var(--ink3);
+  padding-top: 2px;
+}
+
+/* 对话标签下让正文区自己撑满（分析正文是滚动列表，聊天要"列表滚动 + 输入框固定"） */
+.analysis-body.chat-body {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ######################## 来自 liquid.css（原样搬来，保持原先后顺序） ######################## */
+
+
+/* ---- 11.3 AI 对话：圆角玻璃输入框 + 资料折叠条 ---- */
+.analysis-body.chat-body { padding: 10px 18px 14px; }
+.chat { gap: 10px; }
+.chat-bar { padding: 0; }
+.chat-title { font-size: 14px; align-items: center; }
+.chat-mem-chip {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ink2);
+  padding: 2px 10px;
+  border-radius: var(--r-pill);
+  background: var(--lg-hover);
+  box-shadow: inset 0 0 0 1px var(--lg-hairline);
+  cursor: help;
+}
+
+/* 消息流：上下边缘淡出，不再被硬切出一条线 */
+.chat-list {
+  padding: 8px 4px 12px;
+  gap: 12px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 14px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 14px), transparent 100%);
+}
+.chat-msg {
+  border: none;
+  border-radius: 18px;
+  padding: 10px 14px;
+  box-shadow: none;   /* 2026-12-04 换装：气泡不要描边和投影，靠底色区分 */
+}
+.chat-msg.ai { background: var(--lg-hover); border-top-left-radius: 6px; }
+.chat-msg.me {
+  background: var(--tint-accent);
+  border-top-right-radius: 6px;
+}
+
+/* 输入框整体：一块圆角玻璃（原来是直角白底上压一个圆角框，边缘错位） */
+.chat-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 20px;
+  background: var(--lg-main);
+  box-shadow: inset 0 0 0 1px var(--lg-hairline);
+  transition: box-shadow var(--dur) var(--ease);
+}
+.chat-composer:focus-within {
+  box-shadow: inset 0 0 0 1px var(--blue), var(--ring);
+}
+.chat-composer textarea,
+.chat-composer textarea:hover,
+.chat-composer textarea:focus {
+  flex: none;
+  width: 100%;
+  min-height: 24px;
+  max-height: 200px;
+  resize: none;
+  padding: 4px 8px 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+.chat-composer-bar { display: flex; align-items: center; gap: 8px; }
+.chat-composer-hint { flex: 1; min-width: 0; font-size: 11.5px; color: var(--ink3); }
+/* 输入栏左下的功能键：＋（上传文件）和「联网搜索」（用户 2026-10-28：照 Claude 输入栏那样简洁，＋ 当上传、联网只写字）。
+   base.css 的通用按钮悬停时会抬起、加阴影 —— 选择器带上 :hover / :active 把那些压平。
+   ⚠️ 这里**不放 margin**：原来 margin-left:-6px 写在这一组里，悬停时盖掉了第二个按钮的 margin-left:0，
+   鼠标一放上去「联网」就往左跳 6px（用户 2026-10-28 报的"位移"）。 */
+button.chat-tool,
+button.chat-tool:hover:not(:disabled),
+button.chat-tool:active:not(:disabled),
+html[data-theme="dark"] button.chat-tool {
+  height: 32px;
+  padding: 0 16px;
+  font-size: 12.5px;
+  font-weight: 500;
+  border: none;
+  border-radius: var(--r-pill);
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink2);
+  transform: none;
+  transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+/* ＋：只有一个加号的圆按钮，和右边的发送键一样大。悬停 / 按下 / 深色的选择器都要写上 ——
+   上面那组带 :hover / html[data-theme=dark] 的权重更高，会把 padding 改回 0 16px，加号就被挤到圆的右边 */
+button.chat-tool.icon,
+button.chat-tool.icon:hover:not(:disabled),
+button.chat-tool.icon:active:not(:disabled),
+html[data-theme="dark"] button.chat-tool.icon { width: 32px; padding: 0; display: grid; place-items: center; }
+.chat-tool.icon svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+/* 反馈：悬停底色加深一档、按下再深一档（原来悬停用 --lg-hover＝半透明白，压在白色输入框上看不出来） */
+button.chat-tool:hover:not(:disabled) { background: var(--lg-track); color: var(--ink); }
+button.chat-tool:active:not(:disabled) { background: color-mix(in srgb, var(--ink) 14%, transparent); }
+/* 联网搜索开着：蓝字浅蓝底；悬停 / 按下同样一档档加深 */
+button.chat-tool.on,
+html[data-theme="dark"] button.chat-tool.on { color: var(--blue); background: var(--tint-accent); }  /* 深色那条要一起写：上面那组里的 html[data-theme=dark] button.chat-tool 权重更高，会把开着的蓝底盖成透明 */
+button.chat-tool.on:hover:not(:disabled) { color: var(--blue); background: color-mix(in srgb, var(--blue) 18%, transparent); }
+button.chat-tool.on:active:not(:disabled) { background: color-mix(in srgb, var(--blue) 26%, transparent); }
+button.chat-tool:focus-visible { outline: 2px solid color-mix(in srgb, var(--blue) 60%, transparent); outline-offset: 2px; }
+/* 回答里的链接（联网来源）：点了用浏览器打开 */
+.md a.md-link { color: var(--blue); text-decoration: none; overflow-wrap: anywhere; }
+.md a.md-link:hover { text-decoration: underline; }
+button.chat-send,
+button.chat-send:hover:not(:disabled) {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--blue);
+  color: #fff;
+  box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--blue) 70%, transparent);
+  transform: none;
+}
+button.chat-send:hover:not(:disabled) { background: var(--blue-hover); }
+button.chat-send:disabled { background: var(--lg-track); color: var(--ink3); box-shadow: none; }
+.chat-send svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* 资料折叠条（上传的文件）：默认收起成一个小标签 */
+.chat-attach { display: flex; flex-direction: column; gap: 8px; }
+button.chat-attach-toggle,
+button.chat-attach-toggle:hover:not(:disabled),
+html[data-theme="dark"] button.chat-attach-toggle {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px 3px 8px;
+  font-size: 12px;
+  font-weight: 500;
+  border: none;
+  border-radius: var(--r-pill);
+  background: var(--lg-hover);
+  box-shadow: inset 0 0 0 1px var(--lg-hairline);
+  color: var(--ink2);
+  transform: none;
+}
+button.chat-attach-toggle:hover:not(:disabled) { color: var(--ink); }
+.chat-attach-caret {
+  width: 6px; height: 6px; margin: -2px 0 0 2px;
+  border-right: 1.4px solid currentColor; border-bottom: 1.4px solid currentColor;
+  transform: rotate(45deg); transition: transform var(--dur) var(--ease);
+}
+.chat-attach.open .chat-attach-caret { transform: rotate(-135deg); margin-top: 3px; }
+.chat-attach-list { display: flex; flex-wrap: wrap; gap: 6px; max-height: 76px; overflow-y: auto; padding: 1px; }
+.chat-attach .chat-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 260px;
+  padding: 2px 4px 2px 10px;
+  font-size: 12px;
+  border: none;
+  border-radius: var(--r-pill);
+  background: var(--lg-track);
+  box-shadow: none;
+}
+.chat-file-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button.chat-file-x,
+button.chat-file-x:hover:not(:disabled) {
+  flex: 0 0 auto;
+  width: 20px; height: 20px; padding: 0;
+  display: grid; place-items: center;
+  border: none; border-radius: 50%;
+  background: transparent; box-shadow: none;
+  color: var(--ink3); font-size: 14px; line-height: 1;
+  transform: none;
+}
+button.chat-file-x:hover:not(:disabled) { background: color-mix(in srgb, var(--err) 14%, transparent); color: var(--err); }
+
+/* AI 回答的轻量 Markdown（MiniMarkdown.tsx）+ 输入框字体 */
+.chat-composer textarea { font-family: var(--ui); }
+.chat-text .md { white-space: normal; }
+.chat-text .md > * + * { margin-top: 6px; }
+.chat-text .md p { margin: 0; }
+.chat-text .md ul,
+.chat-text .md ol { margin: 0; padding-left: 1.3em; }
+.chat-text .md li + li { margin-top: 2px; }
+.chat-text .md li::marker { color: var(--ink3); }
+.chat-text .md .md-h { font-weight: 650; font-size: 14px; margin-top: 10px; }
+.chat-text .md > .md-h:first-child { margin-top: 0; }
+.chat-text .md strong { font-weight: 650; }
+.chat-text .md code {
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--lg-track);
+}

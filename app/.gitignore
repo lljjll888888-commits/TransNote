@@ -1,0 +1,16 @@
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/binaries/*.exe
+launcher/target/
+*.log
+.DS_Store
+
+# Python ASR 运行时产物
+runtime/venv/
+runtime/models/
+__pycache__/
+*.pyc
+
+# 便携数据（模型约 4 GB，不进版本库）
+data/

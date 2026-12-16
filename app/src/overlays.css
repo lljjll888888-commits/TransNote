@@ -1,0 +1,359 @@
+/* ============================================================================
+   overlays.css —— 浮层：弹窗 / 确认框 / 输入框弹窗、右键菜单、提示条 toast
+   ----------------------------------------------------------------------------
+   2026-10-17 样式合并第 7 步：从 styles / glass / liquid 原样搬来（选择器、属性值、注释都没改），
+   按原来的层叠先后分节排列 —— 同权重时后面的赢，所以节的顺序不能乱。
+   加载顺序见 main.tsx：tokens → base → shell → transcript → analysis → chat → settings → files → overlays → styles → glass → liquid。
+   ============================================================================ */
+
+/* ######################## 来自 styles.css（原样搬来，保持原先后顺序） ######################## */
+
+
+/* ==========================================================================
+   文件夹列表 + 右键菜单（P5+）
+   ========================================================================== */
+
+/* 右键菜单 */
+.ctx-menu {
+  position: fixed;
+  z-index: 9999;
+  min-width: 190px;
+  max-width: 300px;
+  padding: 4px 0;
+  font-size: 12.5px;
+}
+
+.ctx-title {
+  padding: 7px 12px 6px;
+  color: var(--text-dim);
+  font-size: 11px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 4px;
+}
+
+.ctx-label {
+  padding: 5px 12px 2px;
+  font-size: 10.5px;
+  color: var(--text-dim);
+  opacity: 0.75;
+}
+
+.ctx-item {
+  padding: 6px 12px;
+  cursor: pointer;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ctx-item.on { color: var(--accent); }
+.ctx-item.on:hover { color: #fff; }
+.ctx-item.disabled { color: var(--text-dim); opacity: 0.6; cursor: default; }
+.ctx-item.disabled:hover { background: transparent; color: var(--text-dim); }
+.ctx-item.danger { color: var(--err); }
+.ctx-item.danger:hover { background: var(--err); color: #fff; }
+
+.ctx-sep {
+  height: 1px;
+  background: var(--border);
+  margin: 4px 0;
+}
+
+/* ==========================================================================
+   模态确认弹窗（三级删除确认）
+   —— 不用 window.confirm：原生弹窗在 WebView2 里同步阻塞，会冻住录音计时
+   ========================================================================== */
+
+.modal-overlay {
+  animation: modal-fade 0.12s ease-out;
+}
+
+@keyframes modal-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.modal-box {
+  width: min(460px, 100%);
+  padding: 20px 22px 16px;
+  animation: modal-pop 0.14s ease-out;
+}
+
+@keyframes modal-pop {
+  from { transform: scale(0.96); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+/* 级别越高视觉越重 */
+.modal-box.level-2 .modal-body { font-weight: 600; }
+
+.modal-box.level-3,
+.modal-box.danger {
+  border-color: var(--err);
+  box-shadow: 0 0 0 1px var(--err-line), var(--shadow-pop);
+}
+.modal-box.level-3 .modal-body,
+.modal-box.danger .modal-body {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--err);
+}
+
+.modal-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-dim);
+  margin-bottom: 10px;
+}
+
+.modal-body {
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: var(--text);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.modal-detail {
+  margin-top: 10px;
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-dim);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.modal-actions button.danger:hover {
+  background: var(--err-hover);
+}
+
+/* ============================ 短提示（toast） ============================
+   场景（用户 2026-09-26 要求）：把内容移进文件夹后要"看得见"的成功反馈 ——
+   原来只有底部日志里一行字，而日志默认折叠，用户会以为点了没反应。
+   2 秒后自动消失（计时在 src/Toast.tsx 里，这里只管长相）。
+
+   位置：底部居中、抬高到底部录音条（约 52px）之上，避免挡住控制条。
+   `pointer-events: none`：它只是提示，不该拦住鼠标。
+   ======================================================================== */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 72px;
+  transform: translateX(-50%);
+  z-index: 10000;               /* 要盖住内容，但和 ctx-menu(9999) 同级够用 */
+  max-width: 70vw;
+  padding: 9px 18px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--ok-line);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.4;
+  box-shadow: var(--shadow-pop);
+  pointer-events: none;
+  animation: toast-in 160ms ease-out;
+}
+
+.toast::before {
+  content: "✓";
+  color: var(--ok);
+  font-weight: 700;
+  margin-right: 8px;
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translate(-50%, 8px); }
+  to   { opacity: 1; transform: translate(-50%, 0); }
+}
+
+/* 提示条不跑进场动画（原来只在默认的「流畅」档关；2026-12-04 特效档随玻璃删除，统一关掉，保持用户看到的样子不变）*/
+.toast { animation: none; }
+
+/* 系统层面要求"减少动态效果"时同理 */
+@media (prefers-reduced-motion: reduce) {
+  .toast { animation: none; }
+}
+
+/* ######################## 来自 glass.css（原样搬来，保持原先后顺序） ######################## */
+
+
+/* ============================ 2. 按钮（默认/悬停/按下/禁用）============================ */
+
+/* 中性变体：玻璃底 + 细描边（类选择器权重高于 button，稳定覆盖） */
+button.ctx-item
+{
+  display: flex;
+  align-items: center;
+}
+button.ctx-item:hover:not(:disabled) { background: var(--glass-fill); }
+
+/* ============================ 7. 弹窗 / 右键菜单 ============================ */
+
+.modal-box {
+  background: var(--glass-fill-strong);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+
+.modal-box.level-2 { border-color: var(--warn-line); }
+.modal-box.level-3 { box-shadow: 0 0 0 1px var(--err-line), var(--shadow-pop); }
+
+.ctx-menu {
+  background: var(--glass-fill-strong);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-pop);
+}
+
+.ctx-item { border-radius: var(--r-xs); }
+.ctx-item:hover { background: var(--blue); color: #fff; }
+
+/* ============================ 15. 省电档：去掉模糊后仍要有层次 ============================ */
+.modal-box,
+.ctx-menu {
+  border-color: var(--line);
+  box-shadow: var(--shadow-soft);
+}
+
+/* ============================ 模型下载（首次启动，ModelSetup.tsx）=================== */
+.setup-wrap {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: safe center; /* 窗口矮时从顶上排起、可以滚，不裁掉上半截 */
+  justify-content: center;
+  padding: 24px;
+  overflow: auto;
+}
+.setup-card {
+  width: min(560px, 100%);
+  padding: 28px;
+  border-radius: 18px;
+  background: var(--panel);
+  box-shadow: var(--lg-panel-shadow);
+}
+.setup-title { font-size: 20px; font-weight: 700; color: var(--ink); }
+.setup-sub { margin: 8px 0 20px; font-size: var(--fs-md); line-height: 1.7; color: var(--ink2); }
+.setup-list { margin: 16px 0 4px; }
+.setup-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0;
+  font-size: var(--fs-md);
+  color: var(--ink);
+}
+.setup-item + .setup-item { border-top: 1px solid var(--line2); }
+.setup-dim { color: var(--ink2); font-variant-numeric: tabular-nums; }
+.setup-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+/* 先进了主界面时，顶栏下面的一条 */
+.setup-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: var(--lg-gap);
+  padding: 8px 14px;
+  border-radius: var(--r-sm);
+  background: var(--panel);
+  box-shadow: var(--lg-panel-shadow);
+  font-size: var(--fs-sm);
+  color: var(--ink2);
+}
+.setup-strip button { width: auto; flex: 0 0 auto; }
+/* ============================================================================
+   右键菜单（Portal 版，用户 2026-09 三个 Bug）
+   渲染到 body 之后，fixed 才真正相对视口、层级回到根层，不会被主内容区遮挡；
+   超出可视高度时在菜单内部滚动（最大 80% 可视高度），上下给渐变遮罩提示。
+   ============================================================================ */
+.ctx-menu.ctx-portal {
+  position: fixed;
+  z-index: 2147483000; /* 顶层：body 直系，不可能被界面内部区域盖住 */
+  overflow-y: auto;
+  overscroll-behavior: contain; /* 滚到尽头不要带动底层页面 */
+  -webkit-overflow-scrolling: touch;
+}
+.ctx-menu.ctx-portal.more-up::before,
+.ctx-menu.ctx-portal.more-down::after {
+  content: "";
+  position: sticky;
+  left: 0;
+  right: 0;
+  display: block;
+  height: 10px;
+  pointer-events: none;
+}
+.ctx-menu.ctx-portal.more-up::before {
+  top: 0;
+  background: linear-gradient(to bottom, var(--surface-raised), transparent);
+  margin-bottom: -10px;
+}
+.ctx-menu.ctx-portal.more-down::after {
+  bottom: 0;
+  background: linear-gradient(to top, var(--surface-raised), transparent);
+  margin-top: -10px;
+}
+/* 滚动条也要看得见（太细的滚动条在深色玻璃上几乎不可见） */
+.ctx-menu.ctx-portal::-webkit-scrollbar { width: 8px; }
+.ctx-menu.ctx-portal::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb-hover);
+  border-radius: var(--r-pill);
+}
+/* 键盘高亮与鼠标悬停同一套视觉 */
+.ctx-item.kbd { background: var(--blue); color: #fff; }
+/* ============================================================================
+   统一对话框（用户 2026-09）：删除确认与新建/重命名共用同一个 Modal
+   渲染到 body 后 overlay 才是**整窗**遮罩与居中（此前被 .sidebar 的
+   backdrop-filter 困成"在侧栏内居中"）。
+   ============================================================================ */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483100; /* 高于右键菜单，任何界面元素都不会盖住它 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--scrim);
+  overscroll-behavior: contain; /* 遮罩把滚动吃掉：主界面不可滚 */
+}
+.modal-box {
+  box-shadow: var(--shadow-pop);
+}
+/* 确定键：危险=红，普通=系统强调色（只有语义色不同，其它完全一致） */
+.modal-actions button.danger {
+  background: var(--err);
+  color: #fff;
+  border-color: transparent;
+  box-shadow: 0 6px 18px -6px var(--err-line);
+}
+.modal-actions button.danger:hover:not(:disabled) { background: var(--err-hover); }
+.modal-box.danger { border-color: var(--err-line); }
+
+/* 对话框里的输入区 */
+.modal-input { margin: 12px 0 4px; }
+.modal-input-label {
+  font-size: var(--fs-xs);
+  color: var(--ink2);
+  margin-bottom: 6px;
+}
+.modal-input input {
+  width: 100%;
+  padding: 9px 12px;
+  font-size: var(--fs-md);
+}
+.modal-input-error {
+  margin-top: 6px;
+  font-size: var(--fs-xs);
+  color: var(--err);
+}

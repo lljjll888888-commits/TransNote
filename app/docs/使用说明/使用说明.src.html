@@ -1,0 +1,236 @@
+<!doctype html>
+<!--
+  TransNote 图文使用说明的原稿：图片用相对路径 img/*.jpg。打包时 app/scripts/build_user_guide.py 把图片内嵌成
+  data URI，生成单文件「使用说明.html」放进安装包。改说明就改这个文件，别去改包里的。
+  截图全部来自开发预览（devMock 假数据），不要换成真实课程的截图。
+  面向普通用户的文字不出现模型名 / 技术词 / 路径参数。
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TransNote 使用说明</title>
+<style>
+  :root {
+    --ink: #1d1d1f; --ink2: #555a63; --line: #e3e5ea; --bg: #f6f7fb; --card: #ffffff;
+    --blue: #0071e3; --tint-blue: rgba(0,113,227,.08); --warn: #9a6700; --tint-warn: rgba(154,103,0,.10);
+    --ok: #1a8f3c; --tint-ok: rgba(26,143,60,.10);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink: #f2f2f5; --ink2: #b4b8c0; --line: #33363d; --bg: #16171b; --card: #1f2126;
+      --blue: #4da3ff; --tint-blue: rgba(77,163,255,.12); --warn: #ffd60a; --tint-warn: rgba(255,214,10,.10);
+      --ok: #32d74b; --tint-ok: rgba(50,215,75,.12); }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.8 "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 32px 20px 80px; }
+  h1 { font-size: 30px; margin: 0 0 4px; }
+  .sub { color: var(--ink2); margin: 0 0 24px; }
+  h2 { font-size: 22px; margin: 44px 0 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+  h3 { font-size: 17px; margin: 24px 0 6px; }
+  p, li { color: var(--ink); }
+  ol, ul { padding-left: 1.4em; }
+  li { margin: 3px 0; }
+  b { font-weight: 600; }
+  .k { display: inline-block; padding: 0 7px; border-radius: 6px; background: var(--tint-blue); color: var(--blue); font-weight: 600; }
+  figure { margin: 14px 0 6px; }
+  figure img { width: 100%; border-radius: 12px; border: 1px solid var(--line); display: block; }
+  figcaption { font-size: 13px; color: var(--ink2); margin-top: 6px; }
+  .toc { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 20px; }
+  .toc ol { margin: 0; }
+  .toc a { color: var(--blue); text-decoration: none; }
+  .note { border-radius: 12px; padding: 12px 16px; margin: 12px 0; background: var(--tint-blue); }
+  .warn { background: var(--tint-warn); }
+  .ok { background: var(--tint-ok); }
+  .note > :first-child { margin-top: 0; } .note > :last-child { margin-bottom: 0; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 14px; }
+  th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--card); }
+  .tag { font-size: 12px; padding: 1px 8px; border-radius: 99px; white-space: nowrap; }
+  .tag.free { color: var(--ok); background: var(--tint-ok); }
+  .tag.key { color: var(--warn); background: var(--tint-warn); }
+  .faq h3 { margin-top: 20px; }
+  footer { margin-top: 48px; color: var(--ink2); font-size: 13px; }
+  @media (max-width: 600px) { main { padding: 20px 16px 60px; } h1 { font-size: 24px; } }
+</style>
+</head>
+<body>
+<main>
+<h1>TransNote 使用说明</h1>
+<p class="sub">课堂录音 → 实时字幕 → 自动转成文字 → 翻译成中文 → AI 整理成笔记。转写和翻译都在你自己的电脑上完成，不联网、不花钱。</p>
+
+<nav class="toc">
+  <b>目录</b>
+  <ol>
+    <li><a href="#install">安装</a></li>
+    <li><a href="#models">第一次打开：下载模型</a></li>
+    <li><a href="#tour">界面一览</a></li>
+    <li><a href="#record">上课录音</a></li>
+    <li><a href="#import">导入音频 / 视频文件</a></li>
+    <li><a href="#read">看字幕和译文</a></li>
+    <li><a href="#ai">AI 分析（可选，需要自己的 API Key）</a></li>
+    <li><a href="#faq">常见问题</a></li>
+    <li><a href="#support">反馈问题</a></li>
+  </ol>
+</nav>
+
+<h2 id="install">1. 安装</h2>
+<p>从 <a href="https://github.com/lljjll888888-commits/TransNote/releases/latest">GitHub 的下载页</a>下载 <b>TransNote-Setup.exe</b>。</p>
+<ol>
+  <li>双击 <b>TransNote-Setup.exe</b>。如果 Windows 弹出蓝色的「Windows 已保护你的电脑」，点<span class="k">更多信息</span>→<span class="k">仍要运行</span>（原因见<a href="#faq-smartscreen">常见问题</a>）。</li>
+  <li>选择安装位置。<b>建议装到 D 盘</b>，比如 <code>D:\TransNote</code>；可以装到任何盘，路径里有中文也没关系。
+    不要装到 <code>C:\Program Files</code>（那里不允许程序保存录音）。</li>
+  <li>等它装完，会自动创建桌面快捷方式。</li>
+</ol>
+<div class="note">
+  <p><b>需要的空间：</b>请留出 <b>5 GB 以上</b>：程序不到 1 GB，语音和翻译模型约 2.4 GB，剩下的放录音。</p>
+  <p><b>系统要求：</b>Windows 10 / 11（64 位）。有独立显卡会更快；没有也能用，只是慢一些。</p>
+</div>
+
+<h2 id="models">2. 第一次打开：下载模型</h2>
+<p>转写和翻译都在你自己的电脑上做，需要先下载一次语音和翻译模型，约 <b>2.4 GB</b>。第一次打开会自动开始，页面上有进度。</p>
+<figure><img src="img/setup.jpg" alt="模型下载页"><figcaption>第一次打开时的下载页</figcaption></figure>
+<ul>
+  <li>中途关掉程序、断网、点<span class="k">暂停</span>都没关系，下次<b>接着下</b>，不会从头开始。</li>
+  <li>可以点<span class="k">先进去看看</span>，下载在后台继续；下完之前不能转写和翻译。</li>
+  <li>下完以后就不用再联网了。</li>
+</ul>
+
+<h2 id="tour">3. 界面一览</h2>
+<figure><img src="img/home.jpg" alt="主界面"><figcaption>主界面：左边是内容库，右上角是「文件分析」和「录音」，左下角是「设置」</figcaption></figure>
+<ul>
+  <li><b>左边「内容库」</b>：所有录音和导入的文件都在这里。可以点<span class="k">+ 文件夹</span>按课程分类，在条目上右键可以重命名、移动、删除。</li>
+  <li><b>右上角<span class="k">录音</span></b>：上课时用，边录边出字幕。</li>
+  <li><b>右上角<span class="k">文件分析</span></b>：导入已有的音频 / 视频文件。</li>
+  <li><b>左下角<span class="k">设置</span></b>：麦克风、课程语言、翻译语言、AI、外观等。</li>
+  <li><b>底部「日志」</b>：程序在做什么都会显示在这里；右下角的<span class="k">导出日志</span>是反馈问题时用的。</li>
+</ul>
+<table>
+  <tr><th>功能</th><th>费用</th></tr>
+  <tr><td>录音、实时字幕、转成文字、翻译、导出</td><td><span class="tag free">免费 · 本地运行</span></td></tr>
+  <tr><td>AI 整理（章节 / 术语表 / 摘要 / 精讲 / 知识点 / 答疑 / 对话）</td><td><span class="tag key">需 API Key · 自行充值</span></td></tr>
+</table>
+
+<h2 id="record">4. 上课录音</h2>
+<ol>
+  <li>第一次用之前，先到 <b>设置 → 麦克风</b> 选好麦克风，到 <b>设置 → 录音</b> 选好<b>老师讲课用的语言</b>。<br>
+    语言是影响准确度最大的一项，知道语言就不要选「自动」。</li>
+  <li>上课时点右上角<span class="k">录音</span>，底部会出现录音面板，实时字幕会边录边出来。</li>
+  <li>录音时右上角的按钮会变成<span class="k">结束录音</span>；下课点它结束并保存（底部控制条还能暂停 / 取消）。程序会把整节课<b>再仔细校对一遍</b>，然后自动翻译。最终的文字以校对结果为准，比实时字幕准确得多。</li>
+  <li>在 <b>设置 → 录音</b> 里还可以打开<b>录音快捷键</b>（默认 <code>Ctrl+Alt+R</code>），不用切到程序也能开始 / 结束录音。</li>
+</ol>
+<div class="note warn"><p>录课前请先确认学校和老师允许录音。</p></div>
+
+<h2 id="import">5. 导入音频 / 视频文件</h2>
+<figure><img src="img/files.jpg" alt="文件分析页"><figcaption>文件分析：把文件拖进来，或者点「选择文件」</figcaption></figure>
+<ul>
+  <li>支持常见的音频（mp3、wav、m4a 等）和视频（mp4、mov、mkv 等，只取声音）。拖进来或点<span class="k">选择文件</span>，程序会自动转成文字并翻译。</li>
+  <li>文件会被<b>移动</b>到程序的媒体库里保存，以后打开还在。</li>
+  <li>也可以粘贴视频网页地址。<b>只能下载你有权下载的内容</b>（例如你自己上传的、作者允许下载的、平台提供下载按钮的）。</li>
+</ul>
+
+<h2 id="read">6. 看字幕和译文</h2>
+<figure><img src="img/transcript.jpg" alt="字幕页"><figcaption>字幕页：上面一行是原文，下面蓝色一行是中文译文</figcaption></figure>
+<ul>
+  <li>在内容库点一条记录，右边就是这节课的文字。勾选<span class="k">显示译文</span>可以显示 / 隐藏中文。</li>
+  <li>某一句没听懂？点这一行左边的 <b>☆</b> 标记它。标完以后去<b>「分析 → 答疑」</b>，AI 会把你没懂的地方集中讲一遍（需要 API Key）。</li>
+  <li><span class="k">播放器</span>：如果是视频，下载后可以边看边对照字幕。</li>
+  <li><span class="k">重新翻译</span>：在 <b>设置 → 转写与翻译</b> 改了翻译语言后，用它重新翻一遍。</li>
+</ul>
+
+<h2 id="ai">7. AI 分析（可选，需要自己的 API Key）</h2>
+<p>AI 可以把一节课整理成<b>章节、术语表、摘要、精讲、知识点</b>，还能回答你标记的问题、和你对话。
+  这一部分要联网，<b>按用量付费，费用直接付给 AI 服务商</b>（推荐 DeepSeek，便宜、中文好）。
+  <b>不开 AI 也完全不影响</b>录音、转写和翻译。</p>
+<figure><img src="img/analysis.jpg" alt="精讲"><figcaption>「分析 → 精讲」：AI 把一节课整理成讲义</figcaption></figure>
+
+<h3>第 1 步：申请 DeepSeek API Key</h3>
+<figure><img src="img/settings-ai.jpg" alt="设置 → AI 分析"><figcaption>设置 → AI 分析：最上面的蓝色按钮直接打开 DeepSeek 开放平台</figcaption></figure>
+<ol>
+  <li>打开 <b>设置 → AI 分析</b>，点<span class="k">打开 DeepSeek 开放平台</span>（也可以自己在浏览器打开 <code>platform.deepseek.com</code>）。</li>
+  <li>注册 / 登录。</li>
+  <li>在网页<b>左侧菜单</b>点<b>「API keys」</b>→ 创建一个新的 Key → <b>马上复制</b>（一般只显示这一次，关掉就看不到了，丢了就再建一个）。</li>
+  <li>在左侧<b>「充值」</b>里充一点钱。按用量扣费，整理一节课通常花不了多少。</li>
+</ol>
+<div class="note"><p>网页上的菜单名字以 DeepSeek 官网当时的显示为准。想用别家 AI：在「服务商」里选，再填那家的 Key。</p></div>
+
+<h3>第 2 步：把 Key 填进程序</h3>
+<ol>
+  <li>回到 <b>设置 → AI 分析</b>，把 Key 粘贴到<b>「API Key」</b>框里，点<span class="k">保存</span>。</li>
+  <li>点<span class="k">测试连接</span>，看到成功提示就好了。</li>
+  <li>确认<b>「启用 AI 分析」</b>是打开的。</li>
+</ol>
+<p>Key 只保存在你自己的电脑上。</p>
+
+<h3>第 3 步：生成分析</h3>
+<ol>
+  <li>在内容库打开一节课，点<span class="k">分析</span>，再点右上角<span class="k">生成分析</span>。章节、术语表、摘要、精讲、知识点会一次全部生成。</li>
+  <li>右上角会显示<b>「当前时段为：高峰 / 低谷」</b>。DeepSeek 低谷时段价格更低，不急的话可以等低谷再生成。</li>
+  <li>生成好的内容可以<b>导出</b>成 <code>.md</code> / <code>.docx</code> / <code>.pdf</code>（A4，排版和程序里一样）：<b>在哪个标签就导出哪一项</b>（比如在「精讲」标签导出的就只有精讲），中文还是原文跟着「内容版本」开关；答疑在答疑页底部导出。</li>
+</ol>
+<h3>AI 对话：联网查资料</h3>
+<ul>
+  <li>在「分析 → 对话」里可以就这节课随便提问。输入框左下有两个按钮：<span class="k">＋</span>（上传文件：把讲义 PDF、图片等交给 AI 参考）和 <span class="k">联网搜索</span>。</li>
+  <li><b>「联网搜索」默认开着</b>：课堂里没讲到的背景知识（人物、年代、概念），AI 会自己去 DuckDuckGo 或维基百科查，回答末尾列出<b>来源链接</b>，点了用浏览器打开。课堂里讲过的，它会直接用课堂内容回答。</li>
+  <li>联网会多花一点 API 费用（查到的资料也要交给 AI 读）；只想根据课堂内容回答时，点一下「联网搜索」关掉。</li>
+  <li>在中国大陆访问不了 DuckDuckGo / 维基百科，这时回答开头会写明"联网没有成功"，然后只用课堂内容回答。</li>
+</ul>
+<figure><img src="img/analysis-nokey.jpg" alt="没填 Key 时的分析页"><figcaption>还没填 Key 时，分析页会显示这张提示卡片</figcaption></figure>
+<div class="note warn"><p><b>数据去向：</b>使用 AI 时，这节课的文字会发送给你选的 AI 服务商。DeepSeek 的服务器在中国大陆。
+  内容里如果有别人的个人信息，请先确认可以发送；不想发送就让「启用 AI 分析」保持关闭。</p></div>
+
+<h2 id="faq" class="faq">8. 常见问题</h2>
+<div class="faq">
+<h3 id="faq-smartscreen">打开安装程序时 Windows 说「已保护你的电脑」</h3>
+<p>因为这是个人做的开源软件，没有购买昂贵的"数字签名证书"，Windows 不认识它就会提醒一下。点<span class="k">更多信息</span>→<span class="k">仍要运行</span>即可。</p>
+
+<h3>杀毒软件（360 / 火绒 / Windows 安全中心）拦截或报毒</h3>
+<p>同样是没有数字签名导致的误报。在杀毒软件里选「信任 / 允许」，或把安装目录加入信任区（白名单）。如果文件已经被隔离删掉了，恢复它，或者加入信任后重新安装。</p>
+
+<h3>实时字幕跟不上、电脑发烫或卡顿</h3>
+<ul>
+  <li><b>设置 → 录音</b>：把字幕刷新频率换成<b>「省电」</b>，把准确度换成<b>「标准」</b>。</li>
+  <li>实时字幕慢一点没关系：下课后程序会重新校对整节课，最终文字以校对结果为准。</li>
+</ul>
+
+<h3>字幕识别得不准</h3>
+<ul>
+  <li>在 <b>设置 → 录音</b> 里选对老师讲课的语言（不要选「自动」）。</li>
+  <li>教室有回声 / 噪音：到 <b>设置 → 音频处理</b> 打开降噪、去回声。声音太小：在 <b>设置 → 录音</b> 调大音量增益。</li>
+  <li>专业词总写错：在 <b>设置 → AI 分析 → 课程词表</b> 里写上正确写法，一行一个。</li>
+</ul>
+
+<h3>没有 API Key 能用吗？</h3>
+<p>能。录音、实时字幕、转成文字、翻译、导出全部免费、离线。只有 AI 整理（章节 / 摘要 / 精讲 / 知识点 / 答疑 / 对话）需要 Key。</p>
+
+<h3>模型下载很慢或者失败</h3>
+<p>模型从 Hugging Face 下载，连不上时会自动换国内镜像。失败了就点<span class="k">继续下载</span>，已经下好的部分不会重下。还不行就换个网络（比如手机热点）再试。</p>
+
+<h3>我的录音和笔记存在哪？怎么备份？</h3>
+<p>都在安装目录里（比如 <code>D:\TransNote\TransNote\</code> 下的 <code>app\data</code> 和 <code>媒体库</code>）。<b>设置 → 录音</b> 里「保存位置」旁边的<span class="k">打开</span>可以直接打开录音所在的文件夹。
+  备份时<b>先关掉程序</b>，再把这两个文件夹复制到 U 盘或网盘。</p>
+
+<h3>怎么更新到新版本？</h3>
+<p>下载新的 <b>TransNote-Setup.exe</b>，关掉 TransNote，双击安装。不需要先卸载，录音、笔记、设置和下载好的模型都会保留。</p>
+
+<h3>怎么卸载？会不会删掉我的录音？</h3>
+<p>在 Windows「设置 → 应用」里卸载 TransNote。下载的模型会一起删掉。卸载时还会问你要不要<b>「同时删除录音、课程音频和分析内容」</b>：<b>不勾选就保留</b>，下次装到同一个位置就能接着用。</p>
+</div>
+
+<h2 id="support">9. 反馈问题</h2>
+<ol>
+  <li>点主界面右下角的<span class="k">导出日志</span>，它会生成一个日志文件（不包含你的 API Key），底部日志栏会显示文件存在了哪里。</li>
+  <li>到 <a href="https://github.com/lljjll888888-commits/TransNote/issues">GitHub 的 Issues 页面</a>新建一条，写清楚<b>你做了什么、结果怎样</b>，附上截图和日志文件。</li>
+</ol>
+<div class="note warn"><p>Issues 是公开的。日志里会有课程标题和文件路径，发之前先打开看一眼，不想公开的内容删掉再发。</p></div>
+<h3>换电脑</h3>
+<p>在新电脑上装好 TransNote，打开一次后关掉，把旧电脑上备份的 <code>app\data</code> 和 <code>媒体库</code> 两个文件夹复制过去覆盖即可。</p>
+
+<footer>
+  TransNote 是开源软件，以 GPL-3.0 许可证发布，没有任何担保。源代码：<a href="https://github.com/lljjll888888-commits/TransNote">github.com/lljjll888888-commits/TransNote</a><br>
+  本说明里的截图是示例内容。
+</footer>
+</main>
+</body>
+</html>

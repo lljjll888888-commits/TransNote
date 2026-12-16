@@ -1,0 +1,381 @@
+/* ============================================================================
+   transcript.css —— 字幕页（标题行、精校状态、控件行、「没听懂」标记、字幕卡片、实时字幕黑字 / 灰字）、
+   播放器与画面字幕叠加
+   ----------------------------------------------------------------------------
+   2026-12-04 换装第 4 步：整份重写（原来是 styles / glass / liquid 三段原样搬来、同一元素被覆盖多次）。
+   **排版顺序是用户自己调出来的，一样都不许动**（方案第 3.3 节）：
+     标题 + 状态标签 → 控件行 → 「没听懂」标记栏 → 整宽字幕列表 → 日志（日志在 shell.css）
+   只换外观：标题和控件直接坐在浅灰底上，标记栏 + 字幕列表装进一张白色大卡片（.subs-card），字幕是整页最大的一块。
+   ============================================================================ */
+
+/* ============================ 标题 + 状态标签 ============================ */
+.video-head {
+  /* 标题可能很长且不可断行；不给约束会把整列撑得比窗口宽 */
+  min-width: 0;
+  overflow: hidden;
+  padding: 2px 6px 14px;
+}
+.video-head > * { max-width: 100%; }
+
+.video-head .vt {
+  margin-bottom: 6px;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.video-head .vm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink2);
+}
+
+/* 「平台字幕 N（缓存）」「本地转写 N（精校）」 */
+.badge {
+  padding: 2px 10px;
+  border-radius: var(--r-pill);
+  background: var(--seg-bg);
+  font-size: 11px;
+  color: var(--ink2);
+}
+.badge.ok { background: var(--tint-ok); color: var(--ok); }
+
+/* ---- 精校状态（全部由后端状态机驱动，见 App.tsx 注释；这里只管外观）---- */
+.refine-run,
+.refine-paused,
+.refine-frozen,
+.refine-at,
+.refine-failed {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--fs-xs);
+}
+.refine-run { color: var(--ink2); }
+.refine-paused { color: var(--warn); font-variant-numeric: tabular-nums; }
+/* 被导入 / 录音冻结：比"已暂停"更显眼（用户原话"不知道这些任务是否还在跑"） */
+.refine-frozen { color: var(--blue); font-variant-numeric: tabular-nums; }
+.refine-at { color: var(--ink2); }
+.refine-failed { color: var(--err); }
+.refine-run button.link:disabled,
+.refine-paused button.link:disabled { opacity: 0.45; cursor: default; text-decoration: none; }
+/* 精校实时进度文字（用户 2026-10-08） */
+.refine-pct {
+  margin: 0 6px 0 4px;
+  color: var(--ink2);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ============================ 控件行 ============================
+   顺序不动：字幕来源 → 显示译文 → 重新翻译 → 文字 / 播放器 / 分析 → 下载视频
+   2026-12-05 用户选「方案 A」：位置不动，只统一外观 ——
+   · 所有控件同高 32px；
+   · 「重新翻译」「下载视频」不再是白色突起胶囊，平时和凹槽同一种灰（--lg-track），无阴影；
+   · 白色只表示"选中 / 正按着"：凹槽里选中的那段是白块，两个灰按钮悬停 / 按下时也变成同样的白块。 */
+.head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+.head-row .src-switch { margin-top: 0; height: 32px; box-sizing: border-box; padding: 3px; }
+.head-row .src-switch .seg { height: 26px; padding: 0 13px; font-size: 12px; }
+/* 深色要并列写：base.css 的 html[data-theme="dark"] button.ghost 权重更高，不并列的话深色下会被它盖回去 */
+.head-row button.ghost,
+html[data-theme="dark"] .head-row button.ghost {
+  height: 32px;
+  padding: 0 14px;
+  font-size: 12px;
+  font-weight: 500;
+  background: var(--lg-track);
+  box-shadow: none;
+  color: var(--ink);
+  border: none;
+}
+.head-row button.ghost:hover:not(:disabled),
+.head-row button.ghost:active:not(:disabled),
+html[data-theme="dark"] .head-row button.ghost:hover:not(:disabled),
+html[data-theme="dark"] .head-row button.ghost:active:not(:disabled) {
+  background: var(--lg-lens);
+  box-shadow: var(--lg-seg-shadow);
+  filter: none;
+}
+.head-row .toggle { padding: 0 6px; }
+
+/* 「显示译文」：开关样式在 base.css（.toggle input） */
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink);
+  cursor: pointer;
+  user-select: none;
+}
+
+/* ---- 进度条（加载 / 翻译 / 精校共用这一条）---- */
+.progress-wrap { margin-top: 12px; }
+.progress-bar {
+  height: 5px;
+  border-radius: var(--r-pill);
+  background: var(--track);
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  border-radius: var(--r-pill);
+  background: var(--blue);
+  transition: width var(--dur) var(--ease);
+}
+.progress-text { margin-top: 5px; font-size: 11.5px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+
+/* ============================ 字幕卡片 ============================ */
+.subs-card {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--lg-main);
+  border-radius: var(--lg-radius);
+  box-shadow: var(--lg-panel-shadow);
+}
+
+/* 「没听懂」标记栏：卡片顶上一条，不跟着字幕滚 */
+.marks-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 9px 20px;
+  border-bottom: 1px solid var(--lg-hairline);
+  font-size: 12px;
+  color: var(--ink2);
+}
+.marks-count { color: var(--ink); }
+.marks-count b { color: var(--blue); }
+.marks-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  user-select: none;
+}
+.marks-toggle input { margin: 0; accent-color: var(--blue); }
+.marks-hint { margin-left: auto; }
+
+/* 字幕列表（滚动容器） */
+.subs {
+  flex: 1;
+  overflow-y: auto;
+  padding: 6px 8px 10px;
+}
+
+/* 一行：☆ → 时间 → 原文 / 译文 */
+.sub-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+.sub-row:hover { background: var(--lg-hover); }
+/* 标记过的行：淡蓝底（不再用左侧竖条） */
+.sub-row.marked,
+.sub-row.marked:hover { background: var(--tint-accent-soft); }
+html[data-theme="dark"] .sub-row.marked,
+html[data-theme="dark"] .sub-row.marked:hover { background: var(--tint-accent); }
+
+button.mark-btn,
+button.mark-btn:hover:not(:disabled),
+button.mark-btn:active:not(:disabled) {
+  flex: 0 0 22px;
+  width: 22px;
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  color: var(--ink3);
+  font-size: 14px;
+  line-height: 21px;
+  transform: none;
+  cursor: pointer;
+}
+button.mark-btn:hover:not(:disabled) { color: var(--blue); }
+button.mark-btn.on { color: var(--blue); }
+
+.sub-time {
+  flex: 0 0 52px;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 21px;
+  color: var(--ink2);
+  font-variant-numeric: tabular-nums;
+}
+
+.sub-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 13.5px;
+  line-height: 21px;
+  color: var(--ink);
+}
+.sub-text .zh {
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--zh);
+}
+.sub-text .zh.pending { color: var(--ink3); }
+
+/* ---- 实时字幕：黑字 / 灰字（用户 2026-10-14）----
+   黑字 = 模型已按整句确认、不会再改（同时送去翻译）；灰字 = 老师还在说、可能随时改口。
+   两者只差颜色：整句确认时就是"同一句话从灰变黑"，视线不用跳。时间栏用呼吸圆点表示"正在说"。 */
+.sub-row.live .sub-text > div:first-child { color: var(--ink); }
+.sub-row.live.partial .sub-text > div:first-child { color: var(--ink3); }
+.live-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: var(--blue);
+  vertical-align: middle;
+  animation: live-breathe 1.4s ease-in-out infinite;
+}
+@keyframes live-breathe {
+  0%, 100% { opacity: 0.3; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1); }
+}
+
+/* 「回到最新」：用户上翻时出现，不强制跳回底部 */
+button.jump-latest,
+button.jump-latest:hover:not(:disabled) {
+  position: sticky;
+  bottom: 8px;
+  z-index: 5;
+  display: block;
+  margin: 6px auto 2px;
+  padding: 5px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-pop);
+  color: var(--ink);
+  font-size: var(--fs-xs);
+  transform: none;
+}
+
+/* ============================ 播放器 ============================ */
+.player,
+.player-empty {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--lg-main);
+  border-radius: var(--lg-radius);
+  box-shadow: var(--lg-panel-shadow);
+}
+.player-empty {
+  align-items: center;
+  justify-content: center;
+  padding: 30px;
+  text-align: center;
+  color: var(--ink2);
+}
+
+.player-video {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: center;
+  background: #000;
+}
+.player-video video {
+  display: block;
+  width: 100%;
+  max-height: 46vh;
+  background: #000;
+  cursor: pointer;
+}
+
+/* 画面上的字幕叠加（压在视频上：深色底白字，深浅主题都一样） */
+.player-overlay {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 52px;
+  padding: 0 24px;
+  text-align: center;
+  pointer-events: none;
+}
+.player-overlay .ov-orig,
+.player-overlay .ov-zh {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: var(--overlay-strong);
+  color: #fff;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.player-overlay .ov-zh { margin-top: 4px; color: var(--overlay-accent); }
+
+.player-bar,
+.player-subbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--lg-hairline);
+}
+.player-subbar { padding: 6px 16px; }
+.player-time { font-family: var(--mono); font-size: 12px; color: var(--ink2); }
+.player-hint { font-size: 11.5px; color: var(--ink2); }
+
+.rate-select {
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--lg-main);
+  color: var(--ink);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* 播放器下方的字幕列表 */
+.player-subs { flex: 1; overflow-y: auto; padding: 6px 8px; }
+.psub {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.psub:hover { background: var(--lg-hover); }
+/* 正在播的那一句：淡蓝底（原来是左侧竖条 + 白字，白底上看不见） */
+.psub.on { background: var(--tint-accent); }
+.psub-time {
+  flex: 0 0 54px;
+  padding-top: 2px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--ink2);
+}
+.psub-text { flex: 1; min-width: 0; }
+.psub-orig { display: block; font-size: 13.5px; line-height: 1.5; color: var(--ink); }
+.psub-zh { display: block; margin-top: 2px; font-size: 13px; line-height: 1.5; color: var(--zh); }

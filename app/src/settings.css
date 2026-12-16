@@ -1,0 +1,238 @@
+/* ============================================================================
+   settings.css —— 设置页（左栏分类、各分类面板、设置行 / 输入框 / 下拉 / 说明文字）
+   ----------------------------------------------------------------------------
+   2026-12-04 换装第 5 步：整份重写（原来是 styles / glass / liquid 三段原样搬来）。
+   样子照系统设置：浅灰底上，左边一张白卡片列出分类（线条图标 + 名字，选中灰底蓝字），
+   右边每一组设置是一张白卡片，卡片里一行一项（左名称、右控件，说明小灰字）。
+   开关的样式在 base.css（和字幕页「显示译文」共用）。
+   ⚠️ verify_settings_rows.py 读这个文件里的「只显示当前分类」规则，新增分类必须登记（见下）。
+   ============================================================================ */
+
+.settings-view {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 2px 6px 0;
+}
+
+.settings-title {
+  margin: 0 0 2px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.settings-sub { margin-bottom: 16px; font-size: 12.5px; color: var(--ink2); }
+
+/* ---- 左右分栏（用户 2026-09 要求：左分类导航 + 右设置内容） ---- */
+.settings-split {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+/* 左栏：一张白卡片，内容多高就多高（分类多时自己滚） */
+.settings-nav {
+  flex: 0 0 210px;
+  width: 210px;
+  max-height: 100%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px;
+  background: var(--lg-main);
+  border-radius: var(--lg-radius);
+}
+
+button.nav-item,
+button.nav-item:hover:not(:disabled),
+button.nav-item:active:not(:disabled) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 34px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 400;
+  text-align: left;
+  transform: none;
+  cursor: pointer;
+}
+button.nav-item:hover:not(:disabled) { background: var(--lg-hover); }
+button.nav-item.on,
+button.nav-item.on:hover:not(:disabled) {
+  background: var(--sel);
+  color: var(--blue);
+  font-weight: 600;
+}
+.nav-item .icon { flex: 0 0 auto; }
+
+/* 「使用说明 ↗」：分类列表最下面，用一条细线和分类隔开，看得出它不是分类（点了打开浏览器） */
+.settings-nav button.nav-guide { margin-top: 6px; position: relative; color: var(--ink2); }
+.settings-nav button.nav-guide::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 12px;
+  right: 12px;
+  height: 1px;
+  background: var(--lg-hairline);
+}
+
+/* 右栏：只有它滚动，标题与左栏固定 */
+.settings-body {
+  flex: 1;
+  min-width: 0;
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 0 4px 40px 0;
+}
+
+/* 只显示当前分类：每个 settings-section 用 data-pane 归属，容器 data-cat 决定显示谁。
+   这样"设置项有没有归属"是可核查的 —— 漏掉一个分类，它对应的 section 就永远不显示。 */
+.settings-split > .settings-body > .settings-section { display: none; }
+
+.settings-split[data-cat="mic"] [data-pane="mic"],
+.settings-split[data-cat="rec"] [data-pane="rec"],
+.settings-split[data-cat="lang"] [data-pane="lang"],
+.settings-split[data-cat="ai"] [data-pane="ai"],
+.settings-split[data-cat="startup"] [data-pane="startup"],
+.settings-split[data-cat="audio"] [data-pane="audio"],
+/* 新增分类必须在这里登记，否则它永远是 display:none（实测：外观页空白）*/
+.settings-split[data-cat="look"] [data-pane="look"] { display: block; }
+
+/* 窄窗口降级（方案 A，已与用户确认）：
+   窗口最小宽度是 900px，所以 <1000px 时左栏收起成**顶部横向可滚动分类条** ——
+   仍然一点即切，不丢分类、不需要靠图标猜。 */
+@media (max-width: 1000px) {
+  .settings-split { flex-direction: column; align-items: stretch; gap: 10px; }
+  .settings-nav {
+    flex: 0 0 auto;
+    width: auto;
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+    gap: 2px;
+  }
+  button.nav-item,
+  button.nav-item:hover:not(:disabled) { width: auto; height: 34px; white-space: nowrap; }
+  .settings-nav button.nav-guide { margin-top: 0; }
+  .settings-nav button.nav-guide::before { display: none; }
+}
+
+/* ---- 每一组设置 = 一张白卡片 ---- */
+.settings-section {
+  max-width: 1000px;   /* 宽窗口跟随右栏铺满，超大屏封顶（再宽一行字太长不好读） */
+  margin-bottom: 14px;
+  padding: 2px 18px 4px;
+  background: var(--lg-main);
+  border-radius: var(--lg-radius);
+}
+.settings-section > h3 {
+  margin: 0;
+  padding: 12px 0 2px;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--ink2);
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--lg-hairline);
+}
+.settings-row:last-child,
+.settings-row:has(+ .settings-note) { border-bottom-color: transparent; }
+
+.settings-label { flex: 0 0 170px; font-size: 13px; color: var(--ink); }
+.settings-value {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  color: var(--ink2);
+  word-break: break-word;
+}
+.settings-control { flex: 0 0 auto; }
+
+.settings-note { margin-top: 4px; padding-bottom: 10px; font-size: 11.5px; line-height: 1.7; color: var(--ink2); }
+.settings-locked { opacity: 0.55; }
+
+.settings-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: var(--r-pill);
+  background: var(--seg-bg);
+  font-size: 10.5px;
+  color: var(--ink2);
+}
+.settings-badge.soon { color: var(--warn); background: var(--tint-warn); }
+
+/* 开关所在的行：文字 + 开关（开关外观见 base.css） */
+.settings-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--ink2);
+}
+
+/* 「设置 → AI 分析」顶部：打开 DeepSeek 开放平台（2026-10-19） */
+.settings-ds-card {
+  margin: 4px 0 12px;
+  padding: 14px 16px;
+  border-radius: var(--r-md);
+  background: var(--tint-accent-soft);
+}
+.settings-ds-card > button { font-weight: 600; }
+.settings-ds-help { margin-top: 10px; font-size: 13px; line-height: 1.7; color: var(--ink2); }
+
+/* ---- 文本输入 / 下拉（AI 配置、增益、实时模型用）：平的浅灰底 ---- */
+.settings-input,
+.settings-section textarea {
+  width: 100%;
+  padding: 7px 10px;
+  font-size: 12.5px;
+  color: var(--ink);
+  background: var(--lg-track);
+  border: 1px solid transparent;
+  border-radius: 10px;
+  box-shadow: none;
+}
+.settings-input:hover,
+.settings-section textarea:hover { background: var(--lg-track); border-color: var(--lg-hairline); }
+.settings-input:focus,
+.settings-section textarea:focus {
+  outline: none;
+  background: var(--lg-main);
+  border-color: var(--blue);
+  box-shadow: var(--ring);
+}
+.settings-input:disabled { opacity: 0.6; }
+
+/* 原生下拉：Windows 默认的白色外观在深色主题里很刺眼，统一成同一套配色（多数下拉已换成 GlassSelect） */
+select.settings-input {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--ink2) 50%),
+    linear-gradient(135deg, var(--ink2) 50%, transparent 50%);
+  background-position: calc(100% - 14px) calc(50% + 1px), calc(100% - 9px) calc(50% + 1px);
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  padding-right: 26px;
+  cursor: pointer;
+}
+select.settings-input option { background: var(--lg-main); color: var(--ink); }
+

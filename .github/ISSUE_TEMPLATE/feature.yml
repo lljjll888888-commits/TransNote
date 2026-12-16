@@ -1,0 +1,11 @@
+name: 功能建议
+description: 想要一个新功能，或者觉得哪里可以更好用
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: 你想解决什么问题
+      description: 在什么情况下会用到，现在是怎么凑合的。
+    validations:
+      required: true

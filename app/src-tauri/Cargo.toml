@@ -1,0 +1,70 @@
+[package]
+name = "transnote-app"
+version = "1.3.0"
+description = "全本地课程翻译助手"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/lljjll888888-commits/TransNote"
+edition = "2021"
+rust-version = "1.77"
+
+[lib]
+name = "transnote_app_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+# ★ 发布版必须显式打开这个 feature：
+#     cargo build --release --features custom-protocol
+#   或  tauri build（它会自动加）。
+#
+#   它的作用：让 Tauri 用**编译期嵌进 exe 的前端产物**，
+#   而不是去连 vite 开发服务器（http://localhost:1420）。
+#   tauri-macros 里的判定就是 `dev: cfg!(not(feature = "custom-protocol"))`，
+#   少了它，release 版打开就是 ERR_CONNECTION_REFUSED。
+#
+#   注意：光在下面的 tauri 依赖里写 features 是不够的 ——
+#   `--features custom-protocol` 指的是**本 package 的 feature**，
+#   所以这里必须转发一次。
+[features]
+default = []
+custom-protocol = ["tauri/custom-protocol"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+# features 说明：
+#   protocol-asset  —— 让 webview 能播放本地视频文件（asset:// 协议）
+#   custom-protocol —— 发布版开关，见上面的 [features]；由本 package 的
+#                      `custom-protocol` 转发进来，这里声明一次保证直接
+#                      `cargo build` 也是生产行为（避免忘记传参踩坑）。
+tauri = { version = "2", features = ["protocol-asset", "custom-protocol"] }
+tauri-plugin-shell = "2"
+# 录音开始/暂停/结束时的系统通知（右下角气泡）
+tauri-plugin-notification = "2"
+# 选录音保存目录用的原生文件夹选择框
+tauri-plugin-dialog = "2"
+# 全局录音快捷键
+tauri-plugin-global-shortcut = "2"
+# 开机自启：**自己写注册表**，不用 tauri-plugin-autostart。
+# 原因：官方插件写进去的是当前可执行文件（即 target\release\transnote-app.exe），
+# 那会绕过程序根目录的启动器 TransNote.exe —— 启动器才负责定位数据/运行时目录。
+# 而且它每次重新编译路径都会变。自己写注册表可以稳定指向启动器。
+winreg = "0.52"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.32", features = ["bundled"] }
+encoding_rs = "0.8"
+# AI 分析（章节/术语表/摘要）用的同步 HTTP 客户端。
+# 选 ureq 而不是 reqwest：Tauri 已经带了 async 运行时，但分析是一次性短请求，
+# 同步阻塞实现更简单，也避免再拖一套 TLS 栈。
+ureq = { version = "2", features = ["json"] }
+# 只用到 sync（mpsc 通道），关掉默认特性避免拖入整个运行时
+tokio = { version = "1", default-features = false, features = ["sync"] }
+# 只用于给分析缓存算内容指纹（analysis_flow.rs）
+sha2 = "0.10"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

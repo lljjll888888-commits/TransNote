@@ -1,0 +1,658 @@
+/* ============================================================================
+   base.css —— 页面底色 / 壁纸、字体、滚动条、通用控件
+   （按钮及其变体、输入框、凹槽切换 .seg / .src-switch / .lang-switch / .tab-track、玻璃下拉框 .gsel）
+   ----------------------------------------------------------------------------
+   2026-10-17 样式合并第 3 步：从 tokens / styles / glass / liquid 四个文件原样搬来（选择器、属性值、注释都没改），
+   按它们原来的层叠先后分四节排列 —— 同权重时后面的赢，所以四节的顺序不能乱。
+   加载顺序见 main.tsx：tokens.css → base.css → shell.css → transcript.css → analysis.css → chat.css → settings.css → files.css → overlays.css。
+   几个"不像通用控件"的也在这里，是因为它们和通用按钮规则同权重、靠先后定输赢，分开放会变样：
+     button.files-close（永远和 ghost 一起用）、button.danger-ghost（取消录音）、button.ref（时间点按钮）。
+   ============================================================================ */
+
+/* ######################## 来自 tokens.css（原样搬来，保持原先后顺序） ######################## */
+
+
+/* ============================ 基础元素 ============================ */
+
+html, body, #root { height: 100%; }
+
+body {
+  font-family: var(--ui);
+  line-height: 1.6;
+  letter-spacing: 0.003em;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  transition: background-color var(--dur-slow) var(--ease), color var(--dur-slow) var(--ease);
+}
+
+h1, h2, h3, h4 {
+  font-weight: 600;
+  letter-spacing: -0.018em;
+  line-height: 1.25;
+}
+
+code, pre, .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+::selection { background: var(--tint-accent); }
+
+/* 焦点环：键盘可达（基准页没写，但工具界面必须有） */
+:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+  border-radius: var(--r-sm);
+}
+
+/* 滚动条：细、玻璃感 */
+::-webkit-scrollbar-track { background: var(--scroll-track); }
+::-webkit-scrollbar-corner { background: transparent; }
+
+/* 尊重系统的"减少动态效果" */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* ######################## 来自 styles.css（原样搬来，保持原先后顺序） ######################## */
+
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  color: var(--text);
+  font-size: 14px;
+  overflow: hidden;
+}
+
+/* 分析页：语言版本切换（页面级，4 个分类一起切） */
+.lang-switch {
+  flex: 0 0 auto;
+}
+
+.lang-switch .seg {
+  font-size: 12px;
+  width: auto;
+  cursor: pointer;
+}
+.lang-switch .seg:disabled { opacity: 0.45; cursor: not-allowed; }
+
+button {
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+button:disabled { cursor: not-allowed; opacity: 0.6; }
+
+.tab {
+  padding: 8px 16px;
+  font-size: 12.5px;
+  cursor: pointer;
+  color: var(--text-dim);
+  border-bottom: 2px solid transparent;
+}
+
+button.small {
+  padding: 5px 10px;
+  font-size: 11.5px;
+  /*
+   * ⚠️ 这里**不能**写 width:100%。
+   *
+   * 原来 `.small` 被定义成"整行铺满"的按钮（宽度 100%），但它的实际用法
+   * 绝大多数是**行内小按钮**（工具栏、设置项右侧、面板标题栏）。结果：
+   *   - 「分析」面板的「生成」按钮被撑到 948px，把界面挤得比窗口还宽
+   *   - VideoPlayer 里被迫用 inline style 写死 `width:auto` 来绕过
+   * 现在默认按内容宽度；真正需要整行的按钮用 `.block`（下面单独定义）。
+   */
+  width: auto;
+}
+
+/* ---- 双版本切换（平台字幕 / 本地转写） ---- */
+.src-switch {
+  margin-top: 10px;
+  width: fit-content;
+}
+
+.seg {
+  padding: 7px 14px;
+  font-size: 12px;
+  color: var(--text-dim);
+  cursor: pointer;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.seg:hover:not(:disabled) { color: var(--text); }
+.seg.on:hover { background: var(--accent); }
+.seg:disabled { opacity: 0.35; cursor: not-allowed; }
+
+/* 全局按钮语义色：取消录音用危险色但不用实心红，避免误触 */
+button.danger-ghost {
+  background: transparent;
+  border: 1px solid var(--err);
+  color: var(--err);
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
+button.danger-ghost:hover {
+  background: var(--err);
+  color: #fff;
+}
+
+button.ref {
+  background: transparent;
+  border: 1px solid var(--border);
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 9px;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+
+button.ref:hover { border-color: var(--accent); background: var(--panel-2); }
+
+/* ######################## 来自 glass.css（原样搬来，保持原先后顺序） ######################## */
+
+
+/* ============================ 0. 外壳：借光 + 玻璃 ============================ */
+#root { position: relative; z-index: 1; }
+
+/* ============================ 2. 按钮（默认/悬停/按下/禁用）============================ */
+/* 2026-12-04 换装：按钮不再有任何模糊 / 饱和度滤镜（原来为了"玻璃套玻璃"省显卡写了一大段说明，玻璃整体删了，说明也删了）。
+   性能结论仍然成立：滚动区里的元素别加 backdrop-filter / filter，每滚一帧都要重算。 */
+button {
+  border: none;
+  border-radius: var(--r-pill);
+  transition:
+    transform var(--dur) var(--ease),
+    background-color var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease),
+    opacity var(--dur) var(--ease);
+}
+
+button:hover:not(:disabled) { transform: translateY(-1px); }
+
+/* 按下：基准页的 .962 缩放 */
+button:active:not(:disabled) { transform: scale(0.966); }
+
+/* 主按钮：本项目的约定是"普通按钮＝主操作"（styles.css 原本就是蓝底白字），
+   这里只把材质换成玻璃语汇（胶囊 + 光晕 + 抬起/按压缩放）。
+   ⚠️ 不要用 `button:not(.a):not(.b)…` 这种链：`:not()` 会把权重抬到比类选择器还高，
+   结果是 .log-head / .settings-sidebar-entry 这些"长得像按钮但不是按钮"的元素被刷成蓝条
+   （实测踩过：底部出现一条蓝色横带）。中性变体一律用类规则单独声明。 */
+button {
+  background: var(--blue);
+  color: #fff;
+  box-shadow: var(--shadow-accent);
+}
+
+button:hover:not(:disabled) { background: var(--blue-hover); }
+
+button:disabled {
+  background: var(--accent-dim);
+  color: color-mix(in srgb, #fff 70%, transparent);
+  box-shadow: none;
+}
+
+/* 中性变体：玻璃底 + 细描边（类选择器权重高于 button，稳定覆盖） */
+button.ghost,
+button.link,
+button.tab,
+button.seg,
+button.ref
+{
+  display: flex;
+  align-items: center;
+}
+button.files-close {
+  color: var(--ink);
+  box-shadow: none;
+  border-color: transparent;
+}
+
+button.ghost,
+button.files-close {
+  background: var(--glass-fill);
+  border: 1px solid var(--line);
+}
+
+button.ghost:hover:not(:disabled),
+button.files-close:hover:not(:disabled) {
+  background: var(--glass-fill-strong);
+  color: var(--ink);
+}
+
+button.link { color: var(--blue); }
+
+/* ⚠️ 链接样式按钮必须**去掉主按钮的蓝底**（用户 2026-10-08 报：「一键补齐分析」看不见字）。
+ *
+ * 原因：styles.css 的基类是 `button { background: var(--accent); color: #fff }`（蓝底白字），
+ * 而上面这条只改了 `color`（蓝字）→ 结果是**蓝字压蓝底**，字直接消失 ❌。
+ * 之前只有 `.st-chip .link` 和 `.analysis-warn .link` 两个局部场景顺手写了 `background: none`，
+ * 其它位置的 `.link` 按钮（分析页的「补生成」、精校区那些）全是看不清的 ❌。
+ *
+ * 这里只给 `button.link` 补「透明底 + 无阴影」，不动 .tab / .seg / .ref / .nav-item
+ *（它们各有各的设计，避免误伤——用户要求"不该动的地方不要动"）。
+ */
+button.link {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+button.link:hover:not(:disabled) {
+  background: var(--glass-fill);
+  color: var(--blue);
+}
+
+/* 「普通按钮」：白底 + 深色字，**未悬停时灰字**，悬停才变黑（用户 2026-10-05）。
+ *
+ * 为什么加：精校状态行里的「重新精校」和最右边的「导出日志」原来用的是 .link
+ * （透明底 + 蓝字），而它们所在的那一行底色偏蓝 → 蓝字压蓝底，用户看不清字。
+ * 现在这两处（以及同一行的暂停/继续/取消排队/继续精校/保持暂停）统一成
+ * 和其他次级按钮一样的观感：玻璃白底 + 细描边 + 灰字，悬停变黑。
+ */
+button.plain-btn {
+  text-decoration: none;
+  border-radius: 6px;
+  padding: 1px 8px;
+  font-size: var(--fs-xs);
+  line-height: 1.6;
+  cursor: pointer;
+}
+button.plain-btn:hover:not(:disabled) {
+  border-color: var(--line);
+}
+button.plain-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+  color: var(--text-dim);
+}
+
+/* 时间点按钮（章节/术语表/知识点里的 00:06 那种）必须**看得出来能点**。
+ *
+ * 为什么单独补这一条：上面那份"中性变体"大列表把 button.ref 的
+ * `color` 和 `border-color` 一并设成了 ink / transparent，而 glass.css 在
+ * styles.css **之后**加载、权重又相同 → 覆盖掉了 styles.css 里
+ * `button.ref { border: 1px solid var(--border); color: var(--accent) }` 的本意。
+ * 结果时间点在界面上和纯文字一模一样（截图放大确认过），用户不知道能点；
+ * 2026-09-26 起知识点表格**整行可点勾选**，看不出"这里是跳转"就更容易误勾。
+ * 权重相同、位置更靠后 → 这两条稳定生效（与文件里其它覆盖同一个思路）。
+ */
+button.ref {
+  border-color: var(--line);
+  color: var(--blue);
+}
+
+/* ============================ 3. 分段控件 / 标签页 ============================ */
+
+.seg,
+.tab {
+  border: none;
+  border-radius: var(--r-pill);
+  background: transparent;
+  box-shadow: none;
+  transition:
+    background-color var(--dur) var(--ease),
+    color var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease);
+}
+
+.seg:hover:not(:disabled),
+.tab:hover:not(:disabled) {
+  background: var(--glass-fill);
+  transform: none;
+}
+
+/* 选中的"指示器"用 --seg-ind，和基准页的分段控件一致 */
+.seg.on,
+.tab.on,
+.lang-switch .seg.on {
+  background: var(--seg-ind);
+  box-shadow: var(--shadow-soft);
+  font-weight: 600;
+}
+
+/* 同理：语言切换与来源切换的选中态，显式定色 */
+.seg.on,
+.tab.on,
+.lang-switch .seg.on {
+  color: var(--ink);
+}
+
+/* ============================ 4. 输入框 / 下拉 ============================ */
+input,
+select,
+textarea {
+  border-radius: var(--r-md);
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  transition:
+    border-color var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease),
+    background-color var(--dur) var(--ease);
+}
+
+input:hover,
+select:hover,
+textarea:hover { border-color: var(--line); background: var(--surface-raised); }
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--blue);
+  box-shadow: var(--ring);
+}
+
+input::placeholder,
+textarea::placeholder { color: var(--ink3); }
+
+/* ================= 次级按钮 / 设置侧栏：白底 + 深色字 + 灰色阴影 =================
+ *
+ * 用户 2026-10-05 的要求：这些按键要**白底黑字**，鼠标未选中时灰字、悬停才变黑，
+ * 而且阴影要**灰色**（原来是蓝色）。
+ *
+ * 为什么原来会"蓝底蓝字"：它们用的是半透明玻璃 --glass-fill（只有 46% 白），
+ * 压在淡蓝/淡粉的环境渐变上就泛蓝；而主按钮那条规则给的是 --shadow-accent
+ * （蓝色光晕），一旦被继承下来就整片发蓝。
+ * 这里统一换成：不透明白底 + --shadow-soft（中性灰阴影）+ 未悬停灰字、悬停黑字。
+ * 深色主题单独覆盖（否则白底在夜里刺眼）。
+ */
+button.ghost:hover:not(:disabled),
+button.plain-btn:hover:not(:disabled) {
+  color: var(--text);
+}
+html[data-theme="dark"] button.ghost:hover:not(:disabled),
+html[data-theme="dark"] button.plain-btn:hover:not(:disabled) {
+  color: var(--text);
+}
+
+/* ######################## 来自 liquid.css（原样搬来，保持原先后顺序） ######################## */
+
+
+/* ============================ 1. 页面底色 ============================
+   2026-12-04 换装：原来这里是一层带模糊、会慢慢漂移的彩色壁纸（给玻璃"借光"），新风格不要玻璃，整层删掉，
+   只留平的浅灰底（深色是纯黑）。
+   ⚠️ 2026-10-17 的教训仍然有效：那时把壁纸动画改成 steps() 后，"画面大部分时间静止 → 屏幕进省电刷新"，
+   每次开始滚动都要先唤醒屏幕，用户感觉"划一下卡一下"。现在页面静止时完全不动，如果用户在中低配机器上
+   又报"开始滚动先顿一下"，先查这一条（屏幕自刷新），别先怀疑样式。 */
+body { background: var(--lg-wall); }
+
+/* ============================ 3. 玻璃按钮（顶栏等 ghost）============================ */
+/* glass.css 里深色主题用 `html[data-theme="dark"] button.ghost` 刷成了实心 #1c1c1f，
+   权重比单写 button.ghost 高，所以深色要并列写一遍才能统一成透镜。 */
+button.ghost,
+button.plain-btn,
+html[data-theme="dark"] button.ghost,
+html[data-theme="dark"] button.plain-btn {
+  background: var(--lg-lens);
+  border: none;
+  color: var(--ink);
+}
+button.ghost:hover:not(:disabled),
+button.plain-btn:hover:not(:disabled),
+html[data-theme="dark"] button.ghost:hover:not(:disabled),
+html[data-theme="dark"] button.plain-btn:hover:not(:disabled) { background: var(--lg-lens); filter: brightness(0.97); }
+
+/* 分段控件：凹槽 + 透镜指示器 */
+/* 不可用的分段（比如没有平台字幕）：glass.css 的 button:disabled 会刷成深蓝块，这里还原成"淡字" */
+.src-switch .seg:disabled { background: transparent; color: var(--ink3); box-shadow: none; opacity: 0.6; }
+
+/* ============================ 7. 玻璃下拉框 GlassSelect（用户 2026-10-14："展开的选项栏太丑"）============================
+   原生 <select> 的展开列表由 Windows 绘制（直角 + 灰色高亮条），CSS 改不了 → 换成自绘组件 GlassSelect.tsx。
+   按钮本体沿用各处原来的类（.settings-input / .rate-select），这里只补"它是个 button"带来的差异：
+   基类 button 是蓝底胶囊 + 悬停上浮，必须用更高权重压掉。 */
+button.gsel,
+button.gsel:hover:not(:disabled),
+button.gsel:active:not(:disabled),
+html[data-theme="dark"] button.gsel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  text-align: left;
+  color: var(--ink);
+  background: var(--lg-track);
+  border: 1px solid transparent;
+  border-radius: 11px;
+  box-shadow: var(--lg-track-shadow);
+  transform: none;
+  filter: none;
+  font-weight: 400;
+  cursor: pointer;
+}
+button.gsel { padding: 7px 10px 7px 12px; font-size: 12.5px; line-height: 1.4; }
+button.gsel:hover:not(:disabled) { border-color: var(--lg-hairline); }
+button.gsel.open,
+button.gsel.open:hover:not(:disabled),
+button.gsel:focus-visible {
+  background: var(--lg-lens);
+  border-color: var(--blue);
+  box-shadow: var(--ring);
+}
+button.gsel:disabled { background: var(--lg-track); color: var(--ink3); opacity: 0.6; cursor: not-allowed; box-shadow: none; }
+button.gsel.rate-select { padding: 4px 8px 4px 10px; font-size: 12px; border-radius: 9px; }
+.gsel-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gsel-caret {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  margin: -3px 2px 0 0;
+  border-right: 1.5px solid var(--ink2);
+  border-bottom: 1.5px solid var(--ink2);
+  transform: rotate(45deg);
+  transition: transform var(--dur) var(--ease), margin var(--dur) var(--ease);
+}
+button.gsel.open .gsel-caret { transform: rotate(-135deg); margin-top: 3px; }
+
+/* 弹层：挂在 body 上的玻璃面板（面板外，不会被圆角容器裁掉） */
+.gsel-pop {
+  position: fixed;
+  z-index: 1000;
+  overflow-y: auto;
+  padding: 5px;
+  border-radius: 14px;
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-pop);
+  animation: gsel-in 0.16s var(--ease);
+  transform-origin: top center;
+}
+.gsel-pop.up { transform-origin: bottom center; }
+@keyframes gsel-in {
+  from { opacity: 0; scale: 0.97; }
+  to { opacity: 1; scale: 1; }
+}
+
+.gsel-opt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px 7px 6px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  color: var(--ink);
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+}
+.gsel-opt.hi { background: var(--tint-accent); }
+.gsel-opt.sel { color: var(--blue); font-weight: 600; }
+.gsel-opt.dis { opacity: 0.4; cursor: not-allowed; }
+.gsel-check { flex: 0 0 16px; text-align: center; font-size: 12px; color: var(--blue); }
+
+/* ============================ 8. 滚动条：细胶囊、无箭头 ============================
+   tokens.css 写了 `* { scrollbar-width: thin; scrollbar-color: … }` —— 新版 Chromium（WebView2）
+   只要见到这两个标准属性，就**忽略** ::-webkit-scrollbar 的自定义，退回系统滚动条，
+   Windows 上就是带 ▲▼ 小箭头的那种（用户截图里侧栏、设置页右侧都有）。
+   这里把标准属性还原成 auto，让 tokens.css 里的 ::-webkit-scrollbar（无箭头的细胶囊）生效。
+   （2026-10-17 样式合并第 3 步：tokens.css 那条 thin 和旧的滚动条尺寸 / 滑块写法都被下面同名属性完全覆盖，已删；
+     这条 auto 按规矩保留不动。） */
+* { scrollbar-width: auto; scrollbar-color: auto; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb);
+  border: 3px solid transparent;
+  border-radius: var(--r-pill);
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); border-width: 2px; background-clip: content-box; }
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+
+/* ============================ 11. 用户 2026-10-15：标题栏 / 选中态 / AI 对话 ============================ */
+
+/* ---- 11.1 选中态不"突起"：凹槽里的选中块只用贴身阴影（两个阴影变量 --lg-seg-shadow / --lg-btn-shadow 已搬到 tokens.css）---- */
+
+/* 凹槽：来源切换 / 视图切换 / 内容版本 / 导出 / 分析页标签组 —— 一套样式 */
+.src-switch,
+.lang-switch,
+.tab-track {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: none;
+  border-radius: var(--r-pill);
+  background: var(--lg-track);
+  box-shadow: var(--lg-track-shadow);
+  overflow: visible;
+}
+.tab-track { flex: 0 1 auto; min-width: 0; }
+.src-switch .seg,
+.lang-switch .seg,
+.tab-track .tab {
+  border: none;
+  border-radius: var(--r-pill);
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink2);
+  padding: 5px 14px;
+  font-weight: 500;
+  transform: none;
+}
+.src-switch .seg:hover:not(:disabled):not(.on),
+.lang-switch .seg:hover:not(:disabled):not(.on),
+.tab-track .tab:hover:not(:disabled):not(.on) {
+  background: color-mix(in srgb, var(--lg-hover) 60%, transparent);
+  color: var(--ink);
+  transform: none;
+}
+.src-switch .seg.on,
+.lang-switch .seg.on,
+.tab-track .tab.on {
+  background: var(--lg-lens);
+  box-shadow: var(--lg-seg-shadow);
+  color: var(--ink);
+  font-weight: 600;
+  border: none;
+}
+.src-switch .seg:active:not(:disabled),
+.lang-switch .seg:active:not(:disabled),
+.tab-track .tab:active:not(:disabled) { transform: scale(0.97); }
+
+/* 开关（2026-12-04 换装）：复选框画成系统样式的胶囊开关 —— 只换外观，仍是原生 checkbox，键盘 / 读屏照旧。
+   字幕页「显示译文」用 .toggle，设置页用 .settings-switch，两处一套样式。 */
+.toggle input[type="checkbox"],
+.settings-switch input[type="checkbox"] {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: var(--r-pill);
+  background: var(--seg-bg);
+  cursor: pointer;
+  transition: background-color var(--dur) var(--ease);
+}
+.toggle input[type="checkbox"]::after,
+.settings-switch input[type="checkbox"]::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  transition: transform var(--dur) var(--ease);
+}
+.toggle input[type="checkbox"]:checked,
+.settings-switch input[type="checkbox"]:checked { background: var(--blue); }
+.toggle input[type="checkbox"]:checked::after,
+.settings-switch input[type="checkbox"]:checked::after { transform: translateX(16px); }
+.toggle input[type="checkbox"]:disabled,
+.settings-switch input[type="checkbox"]:disabled { cursor: not-allowed; opacity: 0.45; }
+.toggle input[type="checkbox"]:focus-visible,
+.settings-switch input[type="checkbox"]:focus-visible { box-shadow: var(--ring); }
+
+/* 普通按钮（重新翻译 / 下载视频 / 重新精校 / 导出…）：极细描边 + 贴身阴影，不再是"凸起的药丸" */
+button.ghost,
+button.plain-btn,
+html[data-theme="dark"] button.ghost,
+html[data-theme="dark"] button.plain-btn,
+button.ghost:hover:not(:disabled),
+button.plain-btn:hover:not(:disabled),
+html[data-theme="dark"] button.ghost:hover:not(:disabled),
+html[data-theme="dark"] button.plain-btn:hover:not(:disabled) {
+  box-shadow: var(--lg-btn-shadow);
+}
+button.ghost:hover:not(:disabled),
+button.plain-btn:hover:not(:disabled) { transform: none; filter: brightness(0.97); }
+
+/* ======================== 2026-10-17 补搬（第 5 步开头）：多个页面共用的提示框 .warn-box / 小灰字 .dim-note，原样搬来 ======================== */
+
+/* ######################## 来自 styles.css（原样搬来，保持原先后顺序） ######################## */
+
+
+/* ---- 警告框 ---- */
+.warn-box {
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-left-width: 3px;
+  font-size: 12px;
+  color: var(--warn);
+  line-height: 1.6;
+}
+
+.warn-box code {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 6px;
+  background: var(--bg);
+  border-radius: 4px;
+  font-family: "Cascadia Mono", Consolas, monospace;
+  font-size: 11px;
+  color: var(--text);
+  word-break: break-all;
+}
+
+/* ######################## 来自 glass.css（原样搬来，保持原先后顺序） ######################## */
+
+
+/* ============================ 5. 卡片 / 面板 ============================ */
+.warn-box {
+  transition:
+    background-color var(--dur-slow) var(--ease),
+    border-color var(--dur-slow) var(--ease),
+    box-shadow var(--dur) var(--ease);
+}
+
+/* 分析页的覆盖清单 / 区块：轻玻璃卡片 */
+.warn-box {
+  background: var(--glass-fill);
+  border: 1px solid var(--line2);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-soft);
+}
+
+.dim-note { color: var(--ink2); }

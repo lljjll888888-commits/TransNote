@@ -1,0 +1,56 @@
+# ============================================================================
+# TransNote 版本库忽略规则（仓库根 = TransNote\）
+#
+# 原则：仓库里只放**源码 + 脚本 + 文档**（几 MB）。
+#   1) 能重新生成的（编译产物 / Python venv / 依赖缓存）不入库；
+#   2) **私密数据一律不入库** —— 尤其注意：
+#      · app/data/data.db 里存着你的 AI API Key
+#      · app/data/media/ 是你的录音、媒体库/ 是你导入的课程音频
+#      这些一旦提交进 git，历史里就永久留存，删不干净。
+# ============================================================================
+
+# ---- 私密 / 个人数据（绝不可入库）----
+app/data/
+媒体库/
+
+# ---- 构建产物（可重新生成）----
+app/src-tauri/target/
+app/src-tauri/binaries/*.exe
+launcher/target/
+app/dist/
+app/node_modules/
+
+# ---- Python 运行时（venv 约 1GB，模型约 4GB）----
+app/runtime/venv/
+app/runtime/models/
+__pycache__/
+*.pyc
+
+# ---- 便携工具（便携版 git 约 90MB，本机用，不入库）----
+.tools/
+
+# ---- 依赖缓存 ----
+.cargo-home/
+.npm-cache/
+
+# ---- 参考素材（用户选择不入库）----
+界面参考-原应用/
+
+# ---- 日志与临时文件 ----
+*.log
+debug.log
+*.tmp
+*.bak
+Thumbs.db
+.DS_Store
+
+# 便携包产物（程序 + 运行时 + 模型，约 3.3 GB；可重新生成）
+dist-portable/
+
+# whisper.cpp 运行件（Vulkan 版的可执行文件与依赖 DLL，可由构建脚本再生成；随数据包分发）
+app/runtime/whisper/
+
+# 第三方许可证全文（约 1.3 MB，gen_third_party_notices.py 生成；make-installer.ps1 每次打包都重新生成，
+# 所以永远和实际打包的组件一致。标准许可证原文 app/runtime/licenses/texts/ 要入库，它是生成的输入）
+app/runtime/licenses/THIRD-PARTY-NOTICES.txt
+

@@ -1,0 +1,22 @@
+# 二进制文件不让 git 做"文本/行尾"转换 —— 避免 diff 噪音，也避免误判成文本后损坏。
+# 源码（.rs/.py/.ts/.tsx/.css/.md/.json）保持默认文本处理，不动行尾，
+# 因为本项目只在 Windows 单机使用，不做跨平台换行归一化。
+*.exe   binary
+*.dll   binary
+*.pdb   binary
+*.lib   binary
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.gif   binary
+*.ico   binary
+*.icns  binary
+*.wav   binary
+*.mp3   binary
+*.m4a   binary
+*.mp4   binary
+*.webm  binary
+*.zip   binary
+*.db    binary
+*.onnx  binary
+*.bin   binary
